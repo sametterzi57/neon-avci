@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Neon Avcı AR</title>
-<meta name="claude:search" content="Telefonla oynanan artırılmış gerçeklik tarzı bir lazer atış oyunu. Telefonu çevirerek ya da ekranı sürükleyerek etrafına bakıyor, nişangahı neon dronelara getirip lazerle vuruyorsun. Dalga dalga gelen düşmanlar, ateş eden küreler, her beş dalgada bir ana gemi boss'u, güçlendirmeler, radar, synth müzik, kombo puanı, dört farklı silah (lazer, saçma, şarj topu, roket) ve kredilerle kalıcı yükseltmelerin alındığı bir cephanelik var. Konumsal 3D ses, kritik vuruşlar, seri öldürme duyuruları, görevler ve rütbe sistemi oyunu sürükleyici kılar. Kamera açılırsa düşmanlar gerçek odanın üstünde, açılmazsa neon bir sanal arenada görünür; bir AR laser tag / arcade shooter.">
+<meta name="claude:search" content="Telefonla oynanan artırılmış gerçeklik tarzı bir lazer atış oyunu. Telefonu çevirerek ya da ekranı sürükleyerek etrafına bakıyor, nişangahı neon dronelara getirip lazerle vuruyorsun. Dalga dalga gelen düşmanlar, ateş eden küreler, her beş dalgada bir ana gemi boss'u, güçlendirmeler, radar, synth müzik, kombo puanı, dört farklı silah (lazer, saçma, şarj topu, roket) ve kredilerle kalıcı yükseltmelerin alındığı bir cephanelik var. Konumsal 3D ses, kritik vuruşlar, seri öldürme duyuruları, görevler ve rütbe sistemi oyunu sürükleyici kılar. Ayarlardan ses seviyeleri, telefon ve sürükleme hassasiyeti, titreme azaltma ve nişan yardımı değiştirilebilir. Kamera açılırsa düşmanlar gerçek odanın üstünde, açılmazsa neon bir sanal arenada görünür; bir AR laser tag / arcade shooter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -86,7 +86,7 @@ li b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items
 .buy{font:700 14px "Chakra Petch",sans-serif;min-height:44px;min-width:84px;padding:6px 10px;border-radius:10px;border:2px solid var(--yl);background:#ffd23b1a;color:var(--yl);cursor:pointer}
 .buy:disabled{opacity:.4;cursor:default}
 .buy.max{border-color:#ffffff40;color:#ffffffaa;background:none}
-.sec{font-weight:700;color:var(--cy);margin:8px 0 0}
+.sec{font-weight:700;color:var(--cy);margin:8px 0 4px;text-align:start}
 #gain{color:var(--yl);font-weight:700;margin-top:-10px;margin-bottom:18px}
 #call{position:fixed;left:0;right:0;top:35%;text-align:center;pointer-events:none;font:900 clamp(26px,8vw,40px)/1.05 Orbitron,sans-serif;color:var(--yl);text-shadow:0 0 18px #ffd23b;opacity:0;padding:0 16px}
 #call small{display:block;font:700 15px "Chakra Petch",sans-serif;color:#fff;margin-top:6px;text-shadow:none}
@@ -108,6 +108,19 @@ body.low.play #low{display:block}
 .m{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:#ffffff0d;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.3}
 .m em{font-style:normal;opacity:.75;font-size:13px}.m b{color:var(--yl);font-size:13px}
 .m.ok{background:#3bff8f1a;border:1px solid #3bff8f66}.m.ok em{color:var(--gr);opacity:1;font-weight:700}
+.rows{display:grid;gap:4px;margin:0 0 14px;text-align:start}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:#ffffff0d;border-radius:10px;padding:8px 12px}
+.row label{font-weight:700;font-size:15px}.row small{grid-column:1/-1;font-size:13px;opacity:.7;line-height:1.3}
+.row output{font-weight:700;color:var(--cy);font-size:14px;min-width:44px;text-align:end}
+.row input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--cy);margin:0}
+.row.tg{grid-template-columns:minmax(0,1fr) auto}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:#ffffff26;position:relative;cursor:pointer;margin:0;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw:checked{background:var(--cy)}.sw:checked::after{transform:translateX(22px)}
+.sw:focus-visible,.row input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px}
+.btns .btn{margin:0}
+.small{font-size:15px;padding:12px 18px;min-height:48px}
 details.how{margin:18px 0 0;text-align:start}
 details.how summary{cursor:pointer;font-weight:700;color:var(--cy);min-height:44px;display:flex;align-items:center;justify-content:center}
 details.how ul{margin-top:8px}
@@ -149,7 +162,8 @@ details.how ul{margin-top:8px}
     <div class="rank" id="rank1"></div>
     <div class="ms" id="ms1"></div>
     <button class="btn" id="go">BAŞLA</button><br>
-    <button class="btn alt" id="arm1">CEPHANELİK</button>
+    <button class="btn alt" id="arm1">CEPHANELİK</button><br>
+    <button class="btn alt" id="set1">AYARLAR</button>
     <details class="how"><summary>Nasıl oynanır?</summary>
     <ul>
       <li><b>1</b><span>Telefonu dik tut ve çevirerek etrafına bak. Sensör çalışmazsa ekranı sürükle.</span></li>
@@ -166,6 +180,7 @@ details.how ul{margin-top:8px}
   <div class="card">
     <h1>DURAK<span>LATILDI</span></h1>
     <button class="btn" id="resume">DEVAM ET</button><br>
+    <button class="btn alt" id="set2">AYARLAR</button><br>
     <button class="btn alt" id="quit">ANA MENÜ</button>
   </div>
 </div>
@@ -184,6 +199,18 @@ details.how ul{margin-top:8px}
   </div>
 </div>
 
+<div class="ov" id="set" style="display:none">
+  <div class="card">
+    <h1>AYAR<span>LAR</span></h1>
+    <div class="sec">Ses</div>
+    <div class="rows" id="setSnd"></div>
+    <div class="sec">Kontrol</div>
+    <div class="rows" id="setCtl"></div>
+    <div class="sec">Oyun</div>
+    <div class="rows" id="setGame"></div>
+    <div class="btns"><button class="btn" id="setOk">TAMAM</button><button class="btn alt small" id="recenter">Ufku sıfırla</button><button class="btn alt small" id="setDef">Varsayılana dön</button></div>
+  </div>
+</div>
 <div class="ov" id="shop">
   <div class="card">
     <h1>CEPHANE<span>LİK</span></h1>
@@ -279,6 +306,10 @@ function rankHtml(){const i=rankOf(SV.xp||0),cur=RANKS[i],nx=RANKS[i+1],pct=nx?(
 function msHtml(){return '<div class="mh">Görevler</div>'+SV.ms.map(m=>{const d=MDEF[m.id],n=d.t[m.lv];return '<div class="m'+(m.done?' ok':'')+'"><span>'+d.txt(n)+'</span><em>'+(m.done?'Tamam':Math.min(m.p,n)+'/'+n)+'</em><b>+'+d.r[m.lv]+'</b></div>'}).join('')}
 function renderMenu(){refreshMissions();$('rank1').innerHTML=rankHtml();$('ms1').innerHTML=msHtml()}
 const maxHp=()=>5+SV.zirh, dmgM=w=>1+.35*SV.lv[w];
+const CFG0={vol:80,mus:70,sfx:90,gyro:1,drag:1,smooth:50,inv:false,assist:false,vib:true,shake:true};
+let CFG=Object.assign({},CFG0);
+try{Object.assign(CFG,JSON.parse(localStorage.getItem('neonAvciSet')||'{}'))}catch(e){}
+function saveCfg(){try{localStorage.setItem('neonAvciSet',JSON.stringify(CFG))}catch(e){}}
 let S,AC=null,master=null,gyro=false,yaw0=null,cam=false,best=0,muted=false;
 try{best=+localStorage.getItem('neonAvciBest')||0;muted=localStorage.getItem('neonAvciMute')=='1'}catch(e){}
 
@@ -318,7 +349,7 @@ function initAudio(){
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.2;
     master.connect(comp).connect(AC.destination);
     sfx=AC.createGain();sfx.connect(master);
-    mus=AC.createGain();mus.gain.value=.75;mus.connect(master);
+    mus=AC.createGain();mus.connect(master);applyVol();
     // yankı için üretilmiş bir darbe tepkisi
     const len=AC.sampleRate*1.8|0,ir=AC.createBuffer(2,len,AC.sampleRate);
     for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
@@ -401,12 +432,13 @@ function music(){
   }
 }
 setInterval(music,50);
-function setMute(m){muted=m;if(master)master.gain.value=m?0:1;$('wave').style.display=m?'none':'';try{localStorage.setItem('neonAvciMute',m?'1':'0')}catch(e){}}
+function applyVol(){if(!AC)return;const t=AC.currentTime;master.gain.setTargetAtTime(muted?0:CFG.vol/100,t,.02);sfx.gain.setTargetAtTime(CFG.sfx/100,t,.02);mus.gain.setTargetAtTime(.75*CFG.mus/100,t,.02)}
+function setMute(m){muted=m;applyVol();$('wave').style.display=m?'none':'';try{localStorage.setItem('neonAvciMute',m?'1':'0')}catch(e){}}
 setMute(muted);
 
 // ---------- shooting ----------
 const hitR=e=>e.T.r*F*.32/e.dist;
-function inSight(e){const p=proj(e.yaw,e.pitch);if(!p)return false;const d=Math.hypot(p.x-W/2,p.y-H/2);return d<hitR(e)*(e.type=='boss'?.5:.75)+16}
+function inSight(e){const p=proj(e.yaw,e.pitch);if(!p)return false;const d=Math.hypot(p.x-W/2,p.y-H/2);return d<hitR(e)*(e.type=='boss'?.5:.75)+16+(CFG.assist?14:0)}
 const GUN=()=>({x:W*.72,y:H+10});
 function sd(e){const p=proj(e.yaw,e.pitch);return p?Math.hypot(p.x-W/2,p.y-H/2):1e9}
 function beam(x,y,c,w){S.beams.push({x,y,c,w,life:.13})}
@@ -485,7 +517,7 @@ function streak(){
 }
 function callout(t,sub){const c=$('call');c.innerHTML=t+(sub?'<small>'+sub+'</small>':'');c.classList.remove('go');void c.offsetWidth;c.classList.add('go')}
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.k);toast.k=setTimeout(()=>e.style.opacity=0,2600)}
-function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(x){}}
+function vib(p){if(!CFG.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(x){}}
 function waveClear(){
   SND.clear();
   if(!S.waveHurt){const b=S.wave*250;S.score+=b;mission('clean',1);banner('KUSURSUZ DALGA','Hasar almadın · +'+b+' puan')}
@@ -510,7 +542,7 @@ function flash(cls){const f=$('flash');f.className=cls||'';f.style.opacity=cls==
 // ---------- input ----------
 let ptr=null;const keys={};
 cv.addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false}});
-addEventListener('pointermove',e=>{if(!ptr||!S)return;const dx=e.clientX-ptr.lx,dy=e.clientY-ptr.ly;if(Math.hypot(e.clientX-ptr.x,e.clientY-ptr.y)>8)ptr.drag=true;if(ptr.drag){S.off-=dx*.18;S.poff=clamp(S.poff+dy*.18,-60,60)}ptr.lx=e.clientX;ptr.ly=e.clientY});
+addEventListener('pointermove',e=>{if(!ptr||!S)return;const dx=e.clientX-ptr.lx,dy=e.clientY-ptr.ly;if(Math.hypot(e.clientX-ptr.x,e.clientY-ptr.y)>8)ptr.drag=true;if(ptr.drag){const k=.18*CFG.drag;S.off-=dx*k;S.poff=clamp(S.poff+dy*k*(CFG.inv?-1:1),-60,60)}ptr.lx=e.clientX;ptr.ly=e.clientY});
 addEventListener('pointerup',()=>{if(ptr&&!ptr.drag&&body.classList.contains('play')&&!S.paused)shoot(0);ptr=null});
 const fb=$('fire');
 function holdOn(){if(!S||S.over||S.paused)return;fb.classList.add('on');
@@ -540,8 +572,8 @@ function onOri(e){
   const vx=-(cA*sG+cG*sA*sB),vy=-(sA*sG-cA*cG*sB),vz=-cB*cG;
   const head=Math.atan2(vx,vy)/D,pit=Math.asin(clamp(vz,-1,1))/D;
   if(yaw0==null)yaw0=head;
-  S.ty=wrap(head-yaw0);
-  S.tp=clamp(pit,-80,80);
+  S.ty+=wrap(head-yaw0)*CFG.gyro;yaw0=head;
+  S.tp=clamp(pit*Math.min(CFG.gyro,1.5),-80,80);
 }
 
 // ---------- start ----------
@@ -557,6 +589,33 @@ async function start(){
   setTimeout(()=>{$('mode').textContent=(cam?'Kamera modu':'Sanal arena')+' · '+(gyro?'telefonu çevir':'sürükleyerek bak')},900);
 }
 $('go').addEventListener('click',start);
+// ---------- ayarlar ----------
+const SETS={
+  setSnd:[['vol','Genel ses',0,100,5,v=>'%'+v],['mus','Müzik',0,100,5,v=>'%'+v],['sfx','Efektler',0,100,5,v=>'%'+v]],
+  setCtl:[['gyro','Telefon hassasiyeti',.5,2.5,.1,v=>v.toFixed(1)+'x','Yüksek değerde telefonu az çevirerek çok dönersin. Oturarak oynarken 1,5x ve üstü rahat ettirir.'],
+          ['drag','Sürükleme hassasiyeti',.4,2.5,.1,v=>v.toFixed(1)+'x'],
+          ['smooth','Titreme azaltma',0,100,5,v=>'%'+v,'Elin titriyorsa artır. Yüksek değer nişangahı daha yumuşak ama biraz daha geç hareket ettirir.'],
+          ['inv','Ters dikey eksen','t','Sürüklerken ve ok tuşlarında yukarı-aşağı yönü ters çevirir.']],
+  setGame:[['assist','Nişan yardımı','t','Hedef alanını biraz büyütür. Telefonda isabeti kolaylaştırır.'],['vib','Titreşim','t','iPhone tarayıcıları titreşimi desteklemez.'],['shake','Ekran sarsıntısı','t']]
+};
+function renderSet(){
+  for(const id in SETS)$(id).innerHTML=SETS[id].map(r=>{const [k,l]=r;
+    if(r[2]=='t')return '<div class="row tg"><label for="c_'+k+'">'+l+'</label><input type="checkbox" class="sw" id="c_'+k+'" data-k="'+k+'"'+(CFG[k]?' checked':'')+'>'+(r[3]?'<small>'+r[3]+'</small>':'')+'</div>';
+    return '<div class="row"><label for="c_'+k+'">'+l+'</label><output id="o_'+k+'">'+r[5](CFG[k])+'</output><input type="range" id="c_'+k+'" data-k="'+k+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+CFG[k]+'">'+(r[6]?'<small>'+r[6]+'</small>':'')+'</div>'}).join('');
+}
+const fmtOf=k=>{for(const id in SETS)for(const r of SETS[id])if(r[0]==k)return r[5]};
+let setFrom='start',lastPing=0;
+function openSet(from){setFrom=from;$(from).style.display='none';$('set').style.display='grid';renderSet()}
+$('set').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;
+  if(e.target.type=='checkbox')CFG[k]=e.target.checked;else{CFG[k]=+e.target.value;$('o_'+k).textContent=fmtOf(k)(CFG[k])}
+  saveCfg();applyVol();
+  if((k=='sfx'||k=='vol')&&performance.now()-lastPing>150){lastPing=performance.now();initAudio();applyVol();SND.click()}
+  if(k=='vib'&&CFG.vib)vib(40)});
+$('setOk').addEventListener('click',()=>{$('set').style.display='none';$(setFrom).style.display='grid'});
+$('setDef').addEventListener('click',()=>{CFG=Object.assign({},CFG0);saveCfg();applyVol();renderSet()});
+$('recenter').addEventListener('click',e=>{if(S)S.poff=0;const b=e.currentTarget;b.textContent='Ufuk düzeltildi';setTimeout(()=>b.textContent='Ufku sıfırla',1500);initAudio();SND.click()});
+$('set1').addEventListener('click',()=>openSet('start'));
+$('set2').addEventListener('click',()=>openSet('pause'));
 let shopFrom='start';
 function openShop(from){shopFrom=from;$(from).style.display='none';$('shop').style.display='grid';renderShop()}
 function buyBtn(id,cost){if(cost==null)return '<button class="buy max" disabled>MAKS</button>';return '<button class="buy" data-b="'+id+'"'+(SV.cr<cost?' disabled':'')+'>'+cost.toLocaleString('tr-TR')+'</button>'}
@@ -607,10 +666,10 @@ function hurt(e){
 function update(dt){
   if(keys.ArrowLeft||keys.a)S.off-=90*dt;
   if(keys.ArrowRight||keys.d)S.off+=90*dt;
-  if(keys.ArrowUp||keys.w)S.poff=Math.min(60,S.poff+60*dt);
-  if(keys.ArrowDown||keys.s)S.poff=Math.max(-60,S.poff-60*dt);
+  if(keys.ArrowUp||keys.w)S.poff=clamp(S.poff+60*dt*(CFG.inv?-1:1),-60,60);
+  if(keys.ArrowDown||keys.s)S.poff=clamp(S.poff-60*dt*(CFG.inv?-1:1),-60,60);
   const ty=S.ty+S.off,tp=clamp(S.tp+S.poff,-80,80);
-  S.yaw+=wrap(ty-S.yaw)*Math.min(1,dt*14);S.pitch+=(tp-S.pitch)*Math.min(1,dt*14);
+  const sm=Math.min(1,dt*(30-24*CFG.smooth/100));S.yaw+=wrap(ty-S.yaw)*sm;S.pitch+=(tp-S.pitch)*sm;
   if(!body.classList.contains('play')||S.over){S.off+=6*dt;S.t+=dt;return}
   if(S.paused)return;
   S.t+=dt;S.beam=Math.max(0,S.beam-dt);S.shake=Math.max(0,S.shake-dt);
@@ -793,7 +852,7 @@ function frame(now){
   let dt=raw;if(S.slow>0){S.slow-=raw;dt=raw*.3}
   update(dt);updHum();
   g.save();
-  if(S.shake>0){const m=S.shake*14;g.translate(rnd(-m,m),rnd(-m,m))}
+  if(S.shake>0&&CFG.shake){const m=S.shake*14;g.translate(rnd(-m,m),rnd(-m,m))}
   g.clearRect(-20,-20,W+40,H+40);
   if(cam&&body.classList.contains('play')){g.fillStyle='#05060f33';g.fillRect(-20,-20,W+40,H+40)}else drawArena();
   const list=[...S.en_].sort((a,b)=>b.dist-a.dist);for(const e of list)drawEnemy(e);
