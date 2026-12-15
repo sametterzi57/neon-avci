@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Neon Avcı AR</title>
-<meta name="claude:search" content="Telefonla oynanan artırılmış gerçeklik tarzı bir lazer atış oyunu. Telefonu çevirerek ya da ekranı sürükleyerek etrafına bakıyor, nişangahı neon dronelara getirip lazerle vuruyorsun. Dalga dalga gelen düşmanlar, ateş eden küreler, her beş dalgada bir ana gemi boss'u, güçlendirmeler, radar, synth müzik, kombo puanı, dört farklı silah (lazer, saçma, şarj topu, roket) ve kredilerle kalıcı yükseltmelerin alındığı bir cephanelik var. Konumsal 3D ses, kritik vuruşlar, seri öldürme duyuruları, görevler ve rütbe sistemi oyunu sürükleyici kılar. Ayarlardan ses seviyeleri, telefon ve sürükleme hassasiyeti, titreme azaltma ve nişan yardımı değiştirilebilir. Kamera açılırsa düşmanlar gerçek odanın üstünde, açılmazsa neon bir sanal arenada görünür; bir AR laser tag / arcade shooter.">
+<meta name="claude:search" content="Telefonla oynanan artırılmış gerçeklik tarzı bir lazer atış oyunu. Telefonu çevirerek ya da ekranı sürükleyerek etrafına bakıyor, nişangahı neon dronelara getirip lazerle vuruyorsun. Dalga dalga gelen düşmanlar, ateş eden küreler, her beş dalgada bir ana gemi boss'u, güçlendirmeler, radar, synth müzik, kombo puanı, dört farklı silah (lazer, saçma, şarj topu, roket) ve dik ya da yatay tutuşla oynanabilen, kredilerle kalıcı yükseltmelerin alındığı bir cephanelik var. Konumsal 3D ses, kritik vuruşlar, seri öldürme duyuruları, görevler ve rütbe sistemi oyunu sürükleyici kılar. Ayarlardan ses seviyeleri, telefon ve sürükleme hassasiyeti, titreme azaltma ve nişan yardımı değiştirilebilir. Kamera açılırsa düşmanlar gerçek odanın üstünde, açılmazsa neon bir sanal arenada görünür; bir AR laser tag / arcade shooter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -121,6 +121,32 @@ body.low.play #low{display:block}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px}
 .btns .btn{margin:0}
 .small{font-size:15px;padding:12px 18px;min-height:48px}
+.mb{display:flex;flex-direction:column;align-items:center;gap:12px}
+.mb .btn{margin:0;min-width:220px}
+#tools button[hidden]{display:none}
+@media (orientation:landscape) and (max-height:560px){
+  .card.two{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+  .card.two .hd{grid-column:1/-1}
+  .card.two h1{font-size:34px;margin-bottom:4px}
+  .card.two .sub{margin-bottom:12px}
+  .card.two .c2{padding-top:4px}
+  #over .num{font-size:40px}
+  .stats{margin:10px 0 14px}
+  #gain{margin:0 0 10px}
+  .items{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #set .rows{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #set .card,#shop .card{max-width:860px}
+  .num{font-size:26px}
+  #fire{width:88px;height:88px}
+  #wps{flex-direction:row-reverse;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 20px);right:calc(max(18px,env(safe-area-inset-right)) + 104px)}
+  #en{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 114px);width:96px}
+  #wn{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 124px)}
+  #mode{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 4px)}
+  #boss{top:calc(max(12px,env(safe-area-inset-top)) + 28px)}
+  #toast{top:calc(max(12px,env(safe-area-inset-top)) + 66px)}
+  #banner{top:22%}
+  #call{top:26%}
+}
 details.how{margin:18px 0 0;text-align:start}
 details.how summary{cursor:pointer;font-weight:700;color:var(--cy);min-height:44px;display:flex;align-items:center;justify-content:center}
 details.how ul{margin-top:8px}
@@ -133,6 +159,7 @@ details.how ul{margin-top:8px}
 <div id="shield"></div>
 <div id="flash"></div>
 <div id="low"></div>
+<div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 <div id="hud">
   <div class="top">
     <div><div class="lbl">Skor</div><div class="num" id="sc">0</div><div id="combo"></div><div id="cbar"><i></i></div><div id="pw"></div></div>
@@ -140,6 +167,7 @@ details.how ul{margin-top:8px}
       <div class="lbl">Dalga <span id="wv">1</span></div><div id="hp"></div>
       <div id="tools">
         <button id="mute" aria-label="Sesi aç/kapat"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+        <button id="fs" aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         <button id="pz" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
       </div>
     </div>
@@ -156,24 +184,24 @@ details.how ul{margin-top:8px}
 <div id="toast"></div>
 
 <div class="ov" id="start">
-  <div class="card">
-    <h1>NEON <span>AVCI</span></h1>
-    <p class="sub">Odan bir savaş alanına dönüştü. Neon dronelar her yönden geliyor, onları lazerle indir.</p>
-    <div class="rank" id="rank1"></div>
-    <div class="ms" id="ms1"></div>
-    <button class="btn" id="go">BAŞLA</button><br>
-    <button class="btn alt" id="arm1">CEPHANELİK</button><br>
-    <button class="btn alt" id="set1">AYARLAR</button>
+  <div class="card two">
+    <div class="hd"><h1>NEON <span>AVCI</span></h1>
+    <p class="sub">Odan bir savaş alanına dönüştü. Neon dronelar her yönden geliyor, onları lazerle indir.</p></div>
+    <div class="c1"><div class="rank" id="rank1"></div>
+    <div class="ms" id="ms1"></div></div>
+    <div class="c2"><div class="mb"><button class="btn" id="go">BAŞLA</button>
+    <button class="btn alt" id="arm1">CEPHANELİK</button>
+    <button class="btn alt" id="set1">AYARLAR</button></div>
     <details class="how"><summary>Nasıl oynanır?</summary>
     <ul>
-      <li><b>1</b><span>Telefonu dik tut ve çevirerek etrafına bak. Sensör çalışmazsa ekranı sürükle.</span></li>
+      <li><b>1</b><span>Telefonu dik ya da yatay tut ve çevirerek etrafına bak. Sensör çalışmazsa ekranı sürükle.</span></li>
       <li><b>2</b><span>Nişangahı hedefe getir. <strong>ATEŞ</strong>'e bas ya da basılı tut. Sağdaki butonlarla silah değiştir.</span></li>
       <li><b>3</b><span>Kırmızı yanıp sönen dronelar çok yakında. Turuncu plazma toplarını da vurabilirsin.</span></li>
       <li><b>4</b><span>Her 5 dalgada bir <strong>ana gemi</strong> geliyor. Önce kalkanlarını, sonra çekirdeğini vur.</span></li>
     </ul>
     <div class="pus" id="pus"></div>
     </details>
-    <p class="note">Kamera açılırsa dronelar gerçek odanın üstünde görünür, açılmazsa sanal arenada oynarsın. Bilgisayarda ok tuşlarıyla bak, boşlukla ateş et, 1-4 ile silah değiştir, P ile duraklat.</p>
+    <p class="note">Kamera açılırsa dronelar gerçek odanın üstünde görünür, açılmazsa sanal arenada oynarsın. Bilgisayarda ok tuşlarıyla bak, boşlukla ateş et, 1-4 ile silah değiştir, P ile duraklat.</p></div>
   </div>
 </div>
 <div class="ov" id="pause">
@@ -185,17 +213,18 @@ details.how ul{margin-top:8px}
   </div>
 </div>
 <div class="ov" id="over">
-  <div class="card">
+  <div class="card two">
+    <div class="hd">
     <h1>OYUN <span>BİTTİ</span></h1>
     <div class="lbl">Skorun</div>
     <div class="num" id="fs">0</div>
     <div id="rec"></div>
-    <div class="stats" id="st"></div>
-    <div id="gain"></div>
+    <div class="stats" id="st"></div></div>
+    <div class="c1"><div id="gain"></div>
     <div class="rank" id="rank2"></div>
-    <div class="ms" id="ms2"></div>
-    <button class="btn" id="again">TEKRAR OYNA</button><br>
-    <button class="btn alt" id="arm2">CEPHANELİK</button>
+    <div class="ms" id="ms2"></div></div>
+    <div class="c2"><div class="mb"><button class="btn" id="again">TEKRAR OYNA</button>
+    <button class="btn alt" id="arm2">CEPHANELİK</button></div></div>
   </div>
 </div>
 
@@ -228,7 +257,8 @@ let g=cv.getContext('2d');
 const $=id=>document.getElementById(id),body=document.body;
 const D=Math.PI/180;
 let W=0,H=0,F=400;
-function resize(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);F=(Math.max(W,H)/2)/Math.tan(34*D)}
+let SA={l:0,r:0,b:0};
+function resize(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);F=(Math.max(W,H)/2)/Math.tan(34*D);const se=document.getElementById('safe');if(se){const cs=getComputedStyle(se);SA={l:parseFloat(cs.paddingLeft)||0,r:parseFloat(cs.paddingRight)||0,b:parseFloat(cs.paddingBottom)||0}}}
 addEventListener('resize',resize);resize();
 
 const wrap=a=>((a+540)%360)-180;
@@ -558,6 +588,10 @@ addEventListener('keydown',e=>{keys[e.key]=1;if(S&&body.classList.contains('play
 addEventListener('keyup',e=>{keys[e.key]=0;if(e.key==' ')holdOff()});
 $('mute').addEventListener('click',()=>setMute(!muted));
 $('pz').addEventListener('click',()=>togglePause());
+{const de=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ if(de.requestFullscreen||de.webkitRequestFullscreen){$('fs').hidden=false;
+  $('fs').addEventListener('click',()=>{try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);r&&r.catch&&r.catch(()=>{})}}catch(e){}})}}
+addEventListener('orientationchange',()=>setTimeout(resize,250));
 $('resume').addEventListener('click',()=>togglePause(false));
 $('quit').addEventListener('click',()=>{S.over=true;$('pause').style.display='none';body.classList.remove('play');$('start').style.display='grid';S.en_=[];renderMenu()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over&&body.classList.contains('play'))togglePause(true)});
@@ -787,14 +821,14 @@ function drawHud(){
     if(!e.T.foe&&e.type!='pu')continue;
     const dy=wrap(e.yaw-S.yaw);const p=proj(e.yaw,e.pitch);
     if(p&&p.x>-10&&p.x<W+10&&p.y>0&&p.y<H)continue;
-    const L=dy<0,x=L?22:W-22,y=clamp(H/2-F*Math.tan(clamp(e.pitch-S.pitch,-60,60)*D),110,H-170);
+    const L=dy<0,x=L?22+SA.l:W-22-SA.r,y=clamp(H/2-F*Math.tan(clamp(e.pitch-S.pitch,-60,60)*D),110,H-170);
     const k=1-Math.min(1,(e.dist-1.5)/8),c=e.type=='pu'?PU[e.kind].c:e.dist<3.2?'#ff2840':e.T.c,z=e.type=='boss'?1.8:1;
     g.fillStyle=c;g.globalAlpha=.45+k*.55;g.beginPath();
     if(L){g.moveTo(x-10*z,y);g.lineTo(x+6*z,y-10*z);g.lineTo(x+6*z,y+10*z)}else{g.moveTo(x+10*z,y);g.lineTo(x-6*z,y-10*z);g.lineTo(x-6*z,y+10*z)}
     g.fill();g.globalAlpha=1;
   }
   // radar
-  const R=54,rx=R+18,ry=H-R-26;
+  const R=H<500?46:54,rx=R+18+SA.l,ry=H-R-(H<500?16:26)-SA.b;
   g.fillStyle='#05060fb0';g.strokeStyle='#22f0ff88';g.lineWidth=1.5;g.beginPath();g.arc(rx,ry,R,0,6.28);g.fill();g.stroke();
   g.beginPath();g.arc(rx,ry,R*.5,0,6.28);g.strokeStyle='#22f0ff33';g.stroke();
   g.fillStyle='#22f0ff22';g.beginPath();g.moveTo(rx,ry);g.arc(rx,ry,R,-Math.PI/2-34*D,-Math.PI/2+34*D);g.fill();
