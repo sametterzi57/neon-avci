@@ -466,6 +466,8 @@ function dropPU(e){const k=S.mode=='horror'?(Math.random()<.65?'bat':'heal'):['h
 
 // ---------- audio ----------
 let sfx=null,rvb=null,mus=null,hum=[];
+// Yakın Savaş (local.js) ses motoruna buradan ulaşır
+window.NAV={ac:()=>AC,snd:()=>SND,cfg:()=>CFG};
 function initAudio(){
   if(AC)return;
   try{
