@@ -439,80 +439,147 @@ const MUS={id:0,step:0,nt:0,on:false,lv:0,
 // ---------- 3D tabanca (three.js, tamamen kodla modellenir) ----------
 const GUN=(()=>{
   const T=window.THREE,cv=$$('lcg');if(!T)return{fire(){},reload(){},render(){}};
-  let rd=null,sc,cam,G,Sl,flash,fl2,pl,fN=0,kick=0,slide=0,lock=false,rlT=0,t=0;const shells=[],smoke=[];
+  let rd=null,sc,cam,G,Sl,MW,flash,fl2,pl,relBtn,mCur,mNew,fN=0,kick=0,slide=0,lock=false,rlT=0,rel=false,seat=false,rack=false,bump=0,t=0;const shells=[],smoke=[];
+  const sw={x:0,y:0,vx:0,vy:0};let ori=null;
   function tex(draw,n){const c=document.createElement('canvas');c.width=c.height=n||128;draw(c.getContext('2d'),c.width);const tx=new T.CanvasTexture(c);return tx}
+  const ss=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
+  // yan profil (u: ileri, v: yukarı) -> ekstrüzyon, genişlik X ekseninde, ileri -Z
+  function prof(pts,depth,bev,holes){const s=new T.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
+    (holes||[]).forEach(h=>{const q=new T.Path();h.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));s.holes.push(q)});
+    const g=new T.ExtrudeGeometry(s,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4});g.translate(0,0,-depth/2);g.rotateY(Math.PI/2);g.computeVertexNormals();return g}
   function init(){
     try{rd=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true})}catch(e){rd=null;return}
     rd.setPixelRatio(Math.min(devicePixelRatio||1,1.5));rd.outputEncoding=T.sRGBEncoding;rd.setClearColor(0,0);rd.physicallyCorrectLights=false;
     sc=new T.Scene();cam=new T.PerspectiveCamera(50,1,.01,10);
-    // basit stüdyo ortamı: metal yansımaları için
+    // stüdyo ortamı: metal yansımaları için
     const env=new T.Scene();const sg=new T.SphereGeometry(5,24,12),cols=[];const P=sg.attributes.position;for(let i=0;i<P.count;i++){const y=P.getY(i)/5;const k=y>0?.25+.35*y:.05+.1*(1+y);cols.push(k,k,k*1.04)}
     sg.setAttribute('color',new T.Float32BufferAttribute(cols,3));env.add(new T.Mesh(sg,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
     const pan=new T.Mesh(new T.PlaneGeometry(3,1.5),new T.MeshBasicMaterial({color:0xffffff}));pan.position.set(-2,2.5,1);pan.lookAt(0,0,0);env.add(pan);
+    const pan2=new T.Mesh(new T.PlaneGeometry(4,.4),new T.MeshBasicMaterial({color:0x9fb4ff}));pan2.position.set(2,1,-1.5);pan2.lookAt(0,0,0);env.add(pan2);
     const pm=new T.PMREMGenerator(rd);sc.environment=pm.fromScene(env,.03).texture;pm.dispose();
-    sc.add(new T.HemisphereLight(0xdfe6ff,0x202024,.22));const dl=new T.DirectionalLight(0xffffff,.85);dl.position.set(-1,2,1.5);sc.add(dl);
+    sc.add(new T.HemisphereLight(0xdfe6ff,0x202024,.25));const dl=new T.DirectionalLight(0xffffff,.9);dl.position.set(-1,2,1.5);sc.add(dl);
+    const rim=new T.DirectionalLight(0xbfd0ff,.35);rim.position.set(1.5,.5,-1);sc.add(rim);
     pl=new T.PointLight(0xffa040,0,1.2,2);sc.add(pl);
-    const stip=tex((x,n)=>{const im=x.createImageData(n,n);for(let i=0;i<im.data.length;i+=4){const v=90+Math.random()*120;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0)},64);stip.wrapS=stip.wrapT=T.RepeatWrapping;stip.repeat.set(3,6);
-    const metal=new T.MeshStandardMaterial({color:0x1f2125,metalness:.85,roughness:.36}),dark=new T.MeshStandardMaterial({color:0x0c0c0e,metalness:.5,roughness:.5}),
-      poly=new T.MeshStandardMaterial({color:0x101113,metalness:.05,roughness:.85,bumpMap:stip,bumpScale:.0012,envMapIntensity:.35}),polyS=new T.MeshStandardMaterial({color:0x131416,metalness:.05,roughness:.6,envMapIntensity:.45}),
-      dot=new T.MeshBasicMaterial({color:0xd8ff9a});
-    for(const m of[metal,dark,poly,polyS])m.color.convertSRGBToLinear();
+    const stip=tex((x,n)=>{const im=x.createImageData(n,n);for(let i=0;i<im.data.length;i+=4){const v=90+Math.random()*120;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0)},64);stip.wrapS=stip.wrapT=T.RepeatWrapping;stip.repeat.set(70,70);
+    const brush=tex((x,n)=>{const im=x.createImageData(n,n);for(let r=0;r<n;r++){const v=110+Math.random()*60;for(let c=0;c<n;c++){const i=(r*n+c)*4,w=v+Math.random()*25;im.data[i]=im.data[i+1]=im.data[i+2]=w;im.data[i+3]=255}}x.putImageData(im,0,0)},128);brush.wrapS=brush.wrapT=T.RepeatWrapping;brush.repeat.set(4,40);
+    const metal=new T.MeshStandardMaterial({color:0x24262b,metalness:.9,roughness:.32,roughnessMap:brush}),dark=new T.MeshStandardMaterial({color:0x0b0b0d,metalness:.4,roughness:.6}),
+      steel=new T.MeshStandardMaterial({color:0x5a5e66,metalness:1,roughness:.22}),
+      poly=new T.MeshStandardMaterial({color:0x121315,metalness:.05,roughness:.9,bumpMap:stip,bumpScale:.0009,envMapIntensity:.3}),polyS=new T.MeshStandardMaterial({color:0x141518,metalness:.08,roughness:.55,envMapIntensity:.5}),
+      magM=new T.MeshStandardMaterial({color:0x17181b,metalness:.75,roughness:.42}),brass=new T.MeshStandardMaterial({color:0xc9a243,metalness:1,roughness:.25}),copper=new T.MeshStandardMaterial({color:0xb5703c,metalness:1,roughness:.3}),
+      orange=new T.MeshStandardMaterial({color:0xd0661c,metalness:0,roughness:.6}),dot=new T.MeshBasicMaterial({color:0xd8ff9a});
+    for(const m of[metal,dark,steel,poly,polyS,magM,brass,copper,orange])m.color.convertSRGBToLinear();
     const box=(w,h,d,m,x,y,z,p)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(p||G).add(o);return o};
     G=new T.Group();sc.add(G);
+    // ---- gövde (polimer) + kabza, tetik korkuluğu deliği ile
+    const FR=[[-.026,.002],[.165,.002],[.168,-.003],[.168,-.017],[.163,-.02],[.108,-.02],[.103,-.024],[.1,-.047],[.096,-.053],[.09,-.055],[.06,-.055],[.053,-.051],[.049,-.04],[.044,-.033],
+      [.038,-.045],[.035,-.056],[.031,-.068],[.028,-.08],[.024,-.092],[.02,-.104],[.014,-.12],[.011,-.125],[-.037,-.1125],[-.0395,-.107],[-.019,-.024],[-.03,-.014],[-.036,-.006],[-.034,0]];
+    const HOLE=[[.055,-.046],[.092,-.046],[.096,-.043],[.096,-.026],[.093,-.024],[.06,-.024],[.054,-.03],[.053,-.04]];
+    G.add(new T.Mesh(prof(FR,.023,.0016,[HOLE]),polyS));
+    // kabza dokusu (noktalı)
+    G.add(new T.Mesh(prof([[.034,-.04],[.013,-.112],[-.033,-.101],[-.017,-.032]],.0262,.0006),poly));
+    // ray oluğu ve gövde ayrıntıları
+    for(let i=0;i<3;i++)box(.0272,.0022,.005,dark,0,-.012,-.12-i*.012);
+    box(.0016,.004,.012,dark,-.0135,-.004,-.082);                                          // sürgü kilidi
+    box(.0016,.006,.006,steel,-.0136,-.006,-.104);                                         // söküm kolu
+    relBtn=box(.004,.006,.006,dark,-.0128,-.028,-.042);                                     // şarjör düğmesi
+    // tetik
+    const tg=new T.Mesh(prof([[.079,-.024],[.083,-.031],[.082,-.04],[.077,-.0465],[.0735,-.0455],[.0765,-.039],[.077,-.031],[.075,-.024]],.0055,.0006),dark);G.add(tg);
+    // namlu (gövdeye bağlı, sürgü geri gidince ucu görünür)
+    const br=new T.Mesh(new T.CylinderGeometry(.0064,.0064,.12,18),steel);br.rotation.x=Math.PI/2;br.position.set(0,.019,-.119);G.add(br);
+    const bore=new T.Mesh(new T.CircleGeometry(.0043,18),new T.MeshBasicMaterial({color:0}));bore.position.set(0,.019,-.1792);bore.rotation.y=Math.PI;G.add(bore);
+    box(.0092,.0042,.034,steel,.0072,.0306,-.066);                                         // namlu yatağı (pencereden görünür)
+    const gr=new T.Mesh(new T.CylinderGeometry(.0028,.0028,.02,10),steel);gr.rotation.x=Math.PI/2;gr.position.set(0,.0065,-.17);G.add(gr); // yay kılavuzu
+    // ---- sürgü
     Sl=new T.Group();G.add(Sl);
-    box(.029,.031,.19,metal,0,.016,-.075,Sl);box(.025,.006,.17,metal,0,.034,-.08,Sl);
-    for(let i=0;i<7;i++)box(.0295,.024,.0018,dark,0,.016,.012-i*.0045,Sl);                 // tırtıklar
-    box(.0025,.012,.034,dark,.0141,.022,-.055,Sl);                                         // kovan çıkış penceresi
-    box(.004,.006,.005,dark,0,.04,-.163,Sl);const fd=new T.Mesh(new T.SphereGeometry(.0013,8,6),dot);fd.position.set(0,.041,-.1655);Sl.add(fd);
-    box(.006,.007,.006,dark,-.007,.039,.006,Sl);box(.006,.007,.006,dark,.007,.039,.006,Sl);
-    for(const sx of[-.0035,.0035]){const d=new T.Mesh(new T.SphereGeometry(.0011,8,6),dot);d.position.set(sx*2.2,.041,.0095);Sl.add(d)}
-    const br=new T.Mesh(new T.CylinderGeometry(.0068,.0068,.012,16),metal);br.rotation.x=Math.PI/2;br.position.set(0,.019,-.172);Sl.add(br);
-    const bore=new T.Mesh(new T.CircleGeometry(.0042,16),new T.MeshBasicMaterial({color:0}));bore.position.set(0,.019,-.1781);bore.rotation.y=Math.PI;Sl.add(bore);
-    box(.027,.019,.155,polyS,0,-.009,-.072);box(.021,.007,.05,polyS,0,-.021,-.12);         // gövde ve ray
-    for(let i=0;i<3;i++)box(.022,.002,.006,dark,0,-.0245,-.105-i*.013);
-    box(.021,.004,.042,polyS,0,-.043,-.052);box(.021,.028,.005,polyS,0,-.03,-.073);        // tetik korkuluğu
-    const tr=box(.005,.017,.004,dark,0,-.025,-.046);tr.rotation.x=.3;
-    const gp=box(.028,.105,.047,poly,0,-.062,.006);gp.rotation.x=-.3;                       // kabza
-    const mb=box(.031,.009,.05,polyS,0,-.115,.023);mb.rotation.x=-.3;
-    box(.03,.012,.022,polyS,0,-.006,.022);                                                  // kabza üstü
+    Sl.add(new T.Mesh(prof([[-.02,0],[.175,0],[.1775,.004],[.1775,.026],[.171,.032],[-.015,.032],[-.02,.028]],.0255,.0013),metal));
+    for(let i=0;i<8;i++)box(.0284,.022,.0014,dark,0,.017,.016-i*.0038,Sl);                  // arka tırtıklar
+    for(let i=0;i<4;i++)box(.0284,.016,.0012,dark,0,.017,-.137-i*.0036,Sl);                 // ön tırtıklar
+    box(.0118,.0034,.04,dark,.0076,.0316,-.066,Sl);                                         // kovan çıkış penceresi
+    box(.0016,.0016,.012,dark,.0141,.026,-.04,Sl);                                          // tırnak
+    box(.0042,.0055,.006,dark,0,.0358,-.163,Sl);const fd=new T.Mesh(new T.SphereGeometry(.0012,8,6),dot);fd.position.set(0,.0372,-.1598);Sl.add(fd);
+    box(.0055,.0065,.0065,dark,-.0068,.0362,.009,Sl);box(.0055,.0065,.0065,dark,.0068,.0362,.009,Sl);
+    for(const sx of[-.0068,.0068]){const d=new T.Mesh(new T.SphereGeometry(.0011,8,6),dot);d.position.set(sx,.0375,.0055);Sl.add(d)}
+    const sbore=new T.Mesh(new T.RingGeometry(.0066,.0078,18),dark);sbore.position.set(0,.019,-.1789);sbore.rotation.y=Math.PI;Sl.add(sbore);
+    // sürgü yazısı
+    const ltx=tex((x,n)=>{x.clearRect(0,0,n,n);x.fillStyle='rgba(205,210,218,1)';x.font='bold 40px Arial';x.textBaseline='middle';x.fillText('NEON AVCI',8,n*.25);x.font='26px Arial';x.fillText('9×19 · YK-17',8,n*.62)},256);
+    const lab=new T.Mesh(new T.PlaneGeometry(.06,.0235),new T.MeshBasicMaterial({map:ltx,transparent:true,opacity:.55,depthWrite:false}));lab.position.set(-.0142,.0155,-.095);lab.rotation.y=-Math.PI/2;Sl.add(lab);
+    // ---- şarjör yuvası (kabza ekseni boyunca)
+    MW=new T.Group();MW.position.set(0,-.1186,.0132);MW.rotation.x=-.2499;G.add(MW);
+    box(.016,.0012,.04,new T.MeshBasicMaterial({color:0}),0,-.0003,0,MW);
+    function mag(full){const g=new T.Group();
+      box(.0185,.102,.034,magM,0,.051,0,g);box(.025,.0075,.047,polyS,0,-.0022,-.002,g);box(.0255,.0025,.012,polyS,0,-.0055,-.024,g);
+      box(.0195,.004,.03,dark,0,.1,0,g);
+      if(full){for(const [x,y] of[[-.0028,.1055],[.0028,.1012]]){const c=new T.Mesh(new T.CylinderGeometry(.0047,.0047,.0185,12),brass);c.rotation.x=Math.PI/2;c.position.set(x,y,.0005);g.add(c);
+        const b=new T.Mesh(new T.SphereGeometry(.0047,12,8,0,Math.PI*2,0,Math.PI/2),copper);b.rotation.x=-Math.PI/2;b.scale.set(1,1.45,1);b.position.set(x,y,-.0088);g.add(b)}}
+      else box(.0165,.004,.03,orange,0,.1035,0,g);
+      g.userData.full=full;MW.add(g);return g}
+    mCur=mag(true);mNew=mag(true);mNew.visible=false;
     // namlu alevi: yıldız biçimli parlama
     const ftx=tex((x,n)=>{const c=n/2;let g=x.createRadialGradient(c,c,0,c,c,c);g.addColorStop(0,'rgba(255,255,230,1)');g.addColorStop(.15,'rgba(255,220,120,.95)');g.addColorStop(.45,'rgba(255,140,40,.45)');g.addColorStop(1,'rgba(255,80,0,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
       x.globalCompositeOperation='lighter';for(let i=0;i<9;i++){x.save();x.translate(c,c);x.rotate(i/9*6.28+Math.random()*.3);const L=c*(.6+Math.random()*.4);const g2=x.createLinearGradient(0,0,L,0);g2.addColorStop(0,'rgba(255,230,150,.9)');g2.addColorStop(1,'rgba(255,120,20,0)');x.fillStyle=g2;x.beginPath();x.moveTo(0,-c*.05);x.lineTo(L,0);x.lineTo(0,c*.05);x.fill();x.restore()}},128);
     const fm=new T.SpriteMaterial({map:ftx,blending:T.AdditiveBlending,depthWrite:false,transparent:true});
-    flash=new T.Sprite(fm);flash.scale.set(.11,.11,1);flash.position.set(0,.019,-.2);flash.visible=false;Sl.add(flash);
-    fl2=new T.Sprite(fm.clone());fl2.scale.set(.05,.05,1);fl2.position.set(0,.019,-.24);fl2.visible=false;Sl.add(fl2);
+    flash=new T.Sprite(fm);flash.scale.set(.11,.11,1);flash.position.set(0,.019,-.205);flash.visible=false;G.add(flash);
+    fl2=new T.Sprite(fm.clone());fl2.scale.set(.05,.05,1);fl2.position.set(0,.019,-.245);fl2.visible=false;G.add(fl2);
     const stx=tex((x,n)=>{const c=n/2,g=x.createRadialGradient(c,c,0,c,c,c);g.addColorStop(0,'rgba(200,200,200,.55)');g.addColorStop(1,'rgba(200,200,200,0)');x.fillStyle=g;x.fillRect(0,0,n,n)},64);
     G.userData.smokeMat=new T.SpriteMaterial({map:stx,transparent:true,depthWrite:false});
-    G.userData.brass=new T.MeshStandardMaterial({color:0xc9a243,metalness:1,roughness:.28});G.userData.brass.color.convertSRGBToLinear();G.userData.shellG=new T.CylinderGeometry(.0046,.0046,.019,10);
+    G.userData.brass=brass;G.userData.shellG=new T.CylinderGeometry(.0046,.0046,.019,10);
   }
   function size(){if(!rd)return;const w=innerWidth,h=innerHeight;rd.setSize(w,h,false);cam.aspect=w/h;
     // yatay ve dikey ekranda silah sağ altta kalsın
-    const p=w<h;cam.fov=p?60:42;cam.updateProjectionMatrix();G.userData.base=p?[.075,-.13,-.56]:[.17,-.115,-.42]}
+    const p=w<h;cam.fov=p?60:42;cam.updateProjectionMatrix();G.userData.base=p?[.075,-.13,-.56]:[.17,-.115,-.46]}
   function fire(empty){if(!rd)return;kick=1;slide=1;lock=empty;fN=2;flash.visible=fl2.visible=true;flash.material.rotation=Math.random()*6.28;const s0=.09+Math.random()*.05;flash.scale.set(s0,s0,1);fl2.scale.set(s0*.5,s0*.5,1);pl.intensity=3.5;
+    if(empty&&mCur.userData.full){mCur.children.slice(4).forEach(c=>c.visible=false)}
     // kovan fırlat
-    const sh=new T.Mesh(G.userData.shellG,G.userData.brass);const p=new T.Vector3(.016,.024,-.055);Sl.localToWorld(p);sh.position.copy(p);sh.rotation.set(Math.random()*3,0,Math.PI/2);sc.add(sh);
-    const dir=new T.Vector3(1.1+Math.random()*.4,1.2+Math.random()*.5,.25).applyQuaternion(G.quaternion);shells.push({m:sh,v:dir,w:new T.Vector3(Math.random()*30,Math.random()*30,Math.random()*30),life:.8});
-    for(let i=0;i<3;i++){const sm=new T.Sprite(G.userData.smokeMat.clone());const q=new T.Vector3(0,.02,-.2-i*.02);Sl.localToWorld(q);sm.position.copy(q);sm.scale.set(.03,.03,1);sc.add(sm);smoke.push({m:sm,life:.9+i*.2,v:new T.Vector3((Math.random()-.5)*.05,.06+Math.random()*.04,-.05)})}}
-  function reload(){rlT=RELOAD;lock=false}
+    const sh=new T.Mesh(G.userData.shellG,G.userData.brass);const p=new T.Vector3(.008,.032,-.066);G.localToWorld(p);sh.position.copy(p);sh.rotation.set(Math.random()*3,0,Math.PI/2);sc.add(sh);
+    const dir=new T.Vector3(1.1+Math.random()*.4,1.3+Math.random()*.5,.25).applyQuaternion(G.quaternion);shells.push({m:sh,v:dir,w:new T.Vector3(Math.random()*30,Math.random()*30,Math.random()*30),life:.8});
+    for(let i=0;i<3;i++){const sm=new T.Sprite(G.userData.smokeMat.clone());const q=new T.Vector3(0,.02,-.2-i*.02);G.localToWorld(q);sm.position.copy(q);sm.scale.set(.03,.03,1);sc.add(sm);smoke.push({m:sm,life:.9+i*.2,v:new T.Vector3((Math.random()-.5)*.05,.06+Math.random()*.04,-.05)})}}
+  function endReload(){if(!G)return;rlT=0;const o=mCur;mCur=mNew;mNew=o;mNew.visible=false;mCur.visible=true;mCur.position.set(0,0,0);mCur.rotation.set(0,0,0);lock=false}
+  function reload(){if(!G){rlT=RELOAD;return}if(rlT>0)endReload();rlT=RELOAD;rel=seat=rack=false;
+    mNew.children.forEach(c=>c.visible=true);mNew.visible=false;mNew.position.set(0,0,0);mNew.rotation.set(0,0,0)}
+  // şarjör değiştirme zaman çizelgesi (FX.reload sesleriyle eşli): 0.12 düğme, 0.15 eski şarjör düşer, 0.30-0.50 yenisi takılır, 0.735 sürgü geri, 0.835 bırak
+  function reloadAnim(p,dt){
+    relBtn.position.x=-.0128+(p>.1&&p<.2?.0012:0);
+    // eski şarjör: önce kayar, sonra serbest düşer
+    if(p<.12)mCur.position.y=0;
+    else if(p<.17)mCur.position.y=-.03*ss(.12,.17,p);
+    else{const s=(p-.17)*RELOAD;mCur.position.y=-.03-.25*s-2.4*s*s;mCur.position.x=-.05*s;mCur.rotation.x=-1.4*s;mCur.rotation.z=.9*s}
+    mCur.visible=mCur.position.y>-.45;
+    // yeni şarjör: aşağıdan gelir, açılı yaklaşır, yuvaya oturur
+    if(p>=.28){mNew.visible=true;let y;if(p<.43){const k=ss(.28,.43,p);y=-.2+.14*k;mNew.position.x=.035*(1-k);mNew.rotation.z=-.35*(1-k);mNew.rotation.x=.25*(1-k)}else{y=-.06+.06*ss(.43,.5,p);mNew.position.x=0;mNew.rotation.z=0;mNew.rotation.x=0}mNew.position.y=y}
+    if(p>=.5&&!seat){seat=true;bump=1}
+    // sürgü çek-bırak
+    if(p<.835){let s=lock?1:0;if(p>.66)s=Math.max(s,ss(.66,.735,p));slide=s;if(p>=.735&&!rack){rack=true;bump=Math.max(bump,.6)}}
+    else if(!rel){rel=true;lock=false;slide=1;bump=Math.max(bump,.8)}
+  }
+  addEventListener('deviceorientation',e=>{if(e.beta==null)return;const a=e.alpha||0,b=e.beta,g=e.gamma||0;
+    if(ori){let da=a-ori.a;if(da>180)da-=360;if(da<-180)da+=360;const db=b-ori.b,dg=g-ori.g,ang=(((screen.orientation&&screen.orientation.angle)||window.orientation||0)+360)%360;
+      const cl=v=>Math.max(-12,Math.min(12,v));const dp=ang==90?-dg:ang==270?dg:ang==180?-db:db;sw.x=Math.max(-.1,Math.min(.1,sw.x-cl(da)*.0035));sw.y=Math.max(-.08,Math.min(.08,sw.y-cl(dp)*.0035))}
+    ori={a,b,g}});
   function render(dt){
     if(!M.on)return;if(!rd&&!G){init();if(rd)size()}if(!rd)return;
     if(G.userData.w!==innerWidth||G.userData.h!==innerHeight){G.userData.w=innerWidth;G.userData.h=innerHeight;size()}
     const vis=M.phase=='play'||M.phase=='count'||M.phase=='drop';cv.style.display=vis?'block':'none';if(!vis)return;
-    t+=dt;kick*=Math.exp(-dt*13);slide=lock?1:slide*Math.exp(-dt*28);
+    t+=dt;kick*=Math.exp(-dt*13);bump*=Math.exp(-dt*16);
     if(fN<=0)flash.visible=fl2.visible=false;pl.intensity=fN>0?3.5:pl.intensity*Math.exp(-dt*40);
-    const b=G.userData.base,rl=rlT>0?Math.sin(Math.min(1,(RELOAD-rlT)/RELOAD)*Math.PI):0;if(rlT>0){rlT-=dt;if(rlT<=0)slide=1}
-    const dead=M.dead>0?1:0;
-    G.position.set(b[0]+Math.sin(t*1.3)*.002,b[1]+Math.sin(t*2.1)*.0025-rl*.05-dead*.12,b[2]+kick*.04);
-    G.rotation.set(.04+kick*.24+rl*.6,.32,-.05+rl*.5);
+    let tl=0;
+    if(rlT>0){const p=Math.min(1,(RELOAD-rlT)/RELOAD);tl=ss(0,.15,p)*(1-ss(.86,1,p));reloadAnim(p,dt);rlT-=dt;if(rlT<=0)endReload()}
+    else{slide=lock?1:slide*Math.exp(-dt*28);relBtn.position.x=-.0128}
+    // telefonu çevirince silah hafif gecikmeyle takip eder (yay)
+    sw.vx+=(-sw.x*95-sw.vx*13)*dt;sw.x+=sw.vx*dt;sw.vy+=(-sw.y*95-sw.vy*13)*dt;sw.y+=sw.vy*dt;
+    const b=G.userData.base,dead=M.dead>0?1:0;
+    const ls=innerWidth>innerHeight?1:0;
+    G.position.set(b[0]+Math.sin(t*1.3)*.002-tl*(.022+ls*.038)-sw.x*.06,b[1]+Math.sin(t*2.1)*.0025+tl*(.03+ls*.06)+bump*.004-dead*.12+sw.y*.05,b[2]+kick*.04+tl*.03);
+    G.rotation.set(.04+kick*.24+tl*(.3+ls*.2)+bump*.05+sw.y,.32+tl*(ls?.3:.15)+sw.x,-.05+tl*(ls?.6:-.3));
     Sl.position.z=slide*.026;
-    pl.position.set(0,.02,-.2);Sl.localToWorld(pl.position);
+    pl.position.set(0,.02,-.2);G.localToWorld(pl.position);
     for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.life-=dt;s.v.y-=9.8*dt*.5;s.m.position.addScaledVector(s.v,dt*.5);s.m.rotation.x+=s.w.x*dt;s.m.rotation.y+=s.w.y*dt;if(s.life<=0){sc.remove(s.m);shells.splice(i,1)}}
     for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.life-=dt;s.m.position.addScaledVector(s.v,dt);const k=1.2-s.life;s.m.scale.set(.03+k*.08,.03+k*.08,1);s.m.material.opacity=Math.max(0,s.life*.6);if(s.life<=0){sc.remove(s.m);s.m.material.dispose();smoke.splice(i,1)}}
     if(M._fh){fN=2;flash.visible=fl2.visible=true}rd.render(sc,cam);fN--;
   }
   addEventListener('resize',()=>{if(rd)size()});
-  return{fire,reload,render};
+  return{fire,reload,render,dbg:()=>({G,cam,sc,rd,Sl,MW})};
 })();
+M._gun=GUN;
 
 // ---------- giriş / çıkış ----------
 const fb=$$('lcFire');
