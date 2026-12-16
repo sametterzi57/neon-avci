@@ -221,6 +221,7 @@ details.how ul{margin-top:8px}
     <div class="c2"><div class="mb"><button class="btn" id="go">BAŞLA</button>
     <button class="btn duel" id="duelBtn">DÜELLO</button>
     <button class="btn hz" id="hrBtn">KARANLIK</button>
+    <button class="btn duel" id="lcBtn">YAKIN SAVAŞ</button>
     <button class="btn alt" id="arm1">CEPHANELİK</button>
     <button class="btn alt" id="set1">AYARLAR</button></div>
     <details class="how"><summary>Nasıl oynanır?</summary>
@@ -857,6 +858,7 @@ $('go').addEventListener('click',()=>start('surv'));
 $('duelBtn').addEventListener('click',()=>{$('start').style.display='none';$('duel').style.display='grid';$('diffs').innerHTML=DIFF.map((d,i)=>'<button class="btn'+(i?' alt':'')+' diff" data-d="'+i+'">'+d.name.toUpperCase()+'<small>'+d.txt+'</small></button>').join('')});
 $('diffs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)start('duel',+b.dataset.d)});
 $('hrBtn').addEventListener('click',()=>{$('start').style.display='none';$('hr').style.display='grid';body.classList.add('horror');initAudio();setLoud(true);try{AC&&AC.resume()}catch(e){}SND.toll();warmVoices()});
+$('lcBtn').addEventListener('click',()=>{if(window.openLocal)openLocal()});
 $('hrBack').addEventListener('click',()=>{$('hr').style.display='none';$('start').style.display='grid';body.classList.remove('horror');setLoud(false)});
 $('hrGo').addEventListener('click',()=>start('horror'));
 $('duelBack').addEventListener('click',()=>{$('duel').style.display='none';$('start').style.display='grid'});
@@ -1691,6 +1693,7 @@ function botTag(e){
 }
 let last=performance.now();
 function frame(now){
+  if(window.LC_ON){last=now;requestAnimationFrame(frame);return}
   const raw=Math.min(.05,(now-last)/1000);last=now;
   let dt=raw;if(S.slow>0){S.slow-=raw;dt=raw*.3}
   update(dt);updHum();
@@ -1712,5 +1715,6 @@ reset();S.en_=[];S.toSpawn=0;$('banner').style.opacity=0;renderMenu();
 requestAnimationFrame(frame);
 }
 </script>
+<script src="local.js"></script>
 </body>
 </html>
