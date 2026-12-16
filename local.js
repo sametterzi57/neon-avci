@@ -16,8 +16,23 @@ const css=`
 #lcAm small{display:block;font:700 12px "Chakra Petch",sans-serif;color:#ffd23b}
 #lcRl{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + 122px);bottom:max(30px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:1px solid #ffffff55;background:#05060fa0;color:#fff;font:900 11px Orbitron,sans-serif}
 #lcTop{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:center;gap:14px;align-items:center;pointer-events:none;font:700 15px "Chakra Petch",sans-serif;color:#e8fbff;text-shadow:0 1px 4px #000}
-#lcSc{font:900 28px Orbitron,sans-serif;color:#22f0ff;text-shadow:0 0 12px #22f0ff}
-#lcSt{position:absolute;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 40px);text-align:center;font:700 13px "Chakra Petch",sans-serif;color:#ffd23b;text-shadow:0 1px 4px #000;pointer-events:none}
+#lcSc{font:900 28px Orbitron,sans-serif;color:#e8fbff;text-shadow:0 1px 3px #000,0 0 10px #22f0ffaa}
+#lcSt{position:absolute;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 58px);text-align:center;font:700 13px "Chakra Petch",sans-serif;color:#ffd23b;text-shadow:0 1px 4px #000;pointer-events:none}
+#lcGoal{position:absolute;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top)) + 38px);text-align:center;font:700 11px "Chakra Petch",sans-serif;color:#e8fbffaa;text-shadow:0 1px 3px #000;pointer-events:none}
+#lcTop #lcMe,#lcTop #lcOp{font:900 13px Orbitron,sans-serif;letter-spacing:1px}
+#lcFeed{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 80px);text-align:right;font:700 13px "Chakra Petch",sans-serif;color:#e8fbff;text-shadow:0 1px 3px #000;pointer-events:none}
+#lcFeed div{background:#05060f99;border-radius:8px;padding:3px 8px;margin:3px 0;display:inline-block;clear:both;float:right}
+#lcRos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;text-align:left}
+.lct h3{margin:2px 0 4px;font:900 13px Orbitron,sans-serif}.lct h3 small{opacity:.6;font-size:11px}
+.lcp{display:flex;align-items:center;gap:4px;background:#0b1024;border:1px solid #ffffff1a;border-radius:10px;padding:5px 6px;margin:4px 0;min-height:44px}
+.lcp .n{flex:1;min-width:0;display:flex;flex-direction:column}
+.lcp b{font:700 13px "Chakra Petch",sans-serif;color:#e8fbff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcp i{font:600 11px "Chakra Petch",sans-serif;font-style:normal;color:#9fb3c8}.lcp i.ok{color:#3bff8f}
+.lcp button{font:900 11px Orbitron,sans-serif;padding:0 7px;min-width:36px;height:34px;border-radius:8px;border:1px solid #22f0ff88;background:#22f0ff22;color:#e8fbff}
+.lcp button:disabled{opacity:.35}
+.lcp.off{opacity:.45}
+.lcTab{width:100%;border-collapse:collapse;margin:8px 0;font:700 13px "Chakra Petch",sans-serif;color:#e8fbff}
+.lcTab th{font:900 10px Orbitron,sans-serif;color:#9fb3c8;padding:4px}.lcTab td{padding:5px 4px;border-top:1px solid #ffffff14;text-align:center}.lcTab td:first-child,.lcTab th:first-child{text-align:left}
 #lcMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 clamp(26px,8vw,46px)/1.1 Orbitron,sans-serif;color:#22f0ff;text-shadow:0 0 18px #22f0ff;pointer-events:none;padding:0 16px}
 #lcMsg small{display:block;font:700 15px "Chakra Petch",sans-serif;color:#e8fbff;margin-top:8px;text-shadow:0 1px 4px #000}
 #lcFire{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;border:2px solid #ff2e88;background:#ff2e8833;color:#fff;font:900 16px Orbitron,sans-serif;box-shadow:0 0 26px #ff2e8888}
@@ -46,7 +61,7 @@ const css=`
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const root=document.createElement('div');root.id='lc';
 root.innerHTML=`<video id="lcv" playsinline muted autoplay></video><canvas id="lcc"></canvas>
-<div id="lcTop"><span id="lcMe">SEN</span><span id="lcSc">0 - 0</span><span id="lcOp">RAKİP</span></div>
+<div id="lcTop"><span id="lcMe">MAVİ</span><span id="lcSc">0 - 0</span><span id="lcOp">KIRMIZI</span></div><div id="lcGoal"></div><div id="lcFeed"></div>
 <div id="lcSt"></div><div id="lcMsg"></div>
 <canvas id="lcg"></canvas><div id="lcHp"></div><div id="lcAm"></div>
 <button id="lcFire" aria-label="Ateş et">ATEŞ</button><button id="lcRl" aria-label="Şarjör değiştir">DOLDUR</button><button id="lcX" aria-label="Çık">✕</button>
@@ -59,15 +74,20 @@ function rs(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight
 addEventListener('resize',rs);
 
 // ---------- durum ----------
-const M={on:false,phase:'lobby',host:false,code:'',name:'',opName:'RAKİP',peer:null,conn:null,stream:null,det:null,detErr:'',boxes:[],
-  hp:MAXHP,opHp:MAXHP,myK:0,opK:0,ammo:MAG,rl:0,sig:null,scan:null,enemyT:0,fireT:0,holding:false,dead:0,inv:0,lastHit:0,beams:[],marks:[],flash:0,tooClose:false,
-  ready:false,opReady:false,lastMsg:0,dropT:0,ping:0,t:0,cd:0,detT:0,fps:0,rematch:false,opRematch:false};
+// Takımlar: A (MAVİ) ve B (KIRMIZI), takım başına en fazla 5 kişi. Oda sahibinin telefonu merkezdir (yıldız bağlantı).
+const TEAMS={A:{n:'MAVİ',c:'#22f0ff'},B:{n:'KIRMIZI',c:'#ff3b5c'}},TEAM_MAX=5;
+function pid0(){const r=()=>Math.random().toString(36).slice(2,10);try{let v=localStorage.getItem('neonAvciPid');if(!v){v=r();localStorage.setItem('neonAvciPid',v)}return v}catch(e){return r()}}
+const M={on:false,phase:'lobby',host:false,code:'',name:'',me:pid0(),pl:{},peer:null,conn:null,conns:{},stream:null,det:null,detErr:'',boxes:[],
+  hp:MAXHP,myK:0,opK:0,sc:{A:0,B:0},target:KILLS,ammo:MAG,rl:0,scan:null,seen:{},fireT:0,holding:false,dead:0,inv:0,lastHit:0,beams:[],marks:[],flash:0,tooClose:false,
+  ready:false,lastMsg:0,dropT:0,ping:0,t:0,cd:0,detT:0,fps:0,feed:[]};
 window.LC=M; // testler için
 const ACX=()=>window.NAV?NAV.ac():null;
 function snd(k,...a){try{const S_=window.NAV&&NAV.snd();if(S_&&S_[k])S_[k](...a)}catch(e){}}
 function beep(f1,f2,d,ty,v){try{if(typeof tone=='function')tone(f1,f2,d,ty,v)}catch(e){}}
 function buzz(p){try{if(typeof vib=='function')vib(p);else navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 function audio(){try{if(typeof initAudio=='function')initAudio();const a=ACX();if(a)a.resume()}catch(e){}}
+const me=()=>M.pl[M.me],myTeam=()=>me()?me().team:'A',foe=t=>t=='A'?'B':'A',others=()=>Object.values(M.pl).filter(p=>p.id!==M.me);
+const tn=t=>TEAMS[t]?TEAMS[t].n:'',tc=t=>TEAMS[t]?TEAMS[t].c:'#fff',pname=id=>M.pl[id]?M.pl[id].name:'?';
 
 // ---------- yükleyiciler ----------
 const loaded={};
@@ -98,149 +118,234 @@ const mkCode=()=>Array.from({length:5},()=>ALPH[Math.random()*ALPH.length|0]).jo
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function savedName(){try{return localStorage.getItem('neonAvciName')||''}catch(e){return''}}
 function lobby(view,info){
-  M.phase='lobby';L.style.display='grid';
+  M.phase='lobby';L.style.display='grid';M.view=view;
   const nm=esc(M.name||savedName());
   if(view=='menu'){
     const pre=esc(info||'');
     L.innerHTML=`<div class="card"><h1>YAKIN <span>SAVAŞ</span></h1>
-    <p class="sub">Aynı ortamdaki arkadaşınla 1'e 1. Telefonun kamerası karşındaki gerçek kişiyi tanır: nişangâhı onun üstüne getir ve ateş et.</p>
+    <p class="sub">Aynı ortamdaki arkadaşlarınla 1'e 1'den 5'e 5'e kadar takım savaşı. Telefonun kamerası karşındaki gerçek kişiyi tanır: rakibi nişangâha al ve ateş et.</p>
     <div class="lcwarn">Güvenlik: Etraftaki eşyaları kaldırın, koşmayın ve birbirinize 2 metreden fazla yaklaşmayın. Çok yakınsanız ateş kilitlenir. Sadece tanıdığın ve oynamayı kabul eden kişilere nişan al.</div>
     <input id="lcName" maxlength="12" placeholder="Adın" value="${nm}">
     <button class="btn" id="lcHost">ODA KUR</button>
     <div class="row"><input id="lcJoinCode" maxlength="5" placeholder="KOD" value="${pre}"><button class="btn small" id="lcJoin">KATIL</button></div>
     <p class="lcs" id="lcMs"></p>
     <button class="btn alt" id="lcBack">GERİ</button>
-    <p class="note">İki telefon da internete bağlı olmalı; en iyi aynı Wi-Fi'de çalışır. Kişi tanıma ilk açılışta yaklaşık 22 MB indirir.</p></div>`;
+    <p class="note">Tüm telefonlar internete bağlı olmalı; en iyi aynı Wi-Fi'de çalışır. Kişi tanıma ilk açılışta yaklaşık 22 MB indirir.</p></div>`;
     $$('lcHost').onclick=()=>{if(grabName())host()};
     $$('lcJoin').onclick=()=>{const c=$$('lcJoinCode').value.trim().toUpperCase();if(c.length!=5){ms('Kod 5 karakter olmalı','bad');return}if(grabName())join(c)};
     $$('lcBack').onclick=exit;
     if(pre)$$('lcJoin').focus();
-  }else if(view=='host'){
-    L.innerHTML=`<div class="card"><h1>ODA <span>KURULDU</span></h1>
-    <p class="sub">Arkadaşın telefon kamerasıyla bu QR'ı okutsun ya da kodu girsin.</p>
+  }else if(view=='room'){
+    L.innerHTML=`<div class="card"><h1>TAKIM <span>SAVAŞI</span></h1>
+    <p class="sub">Arkadaşların bu QR'ı okutsun ya da kodu girsin. En fazla 5'e 5.</p>
     <div id="lcQr"></div><div id="lcCode">${M.code}</div>
-    <p class="lcs" id="lcMs">Rakip bekleniyor…</p><p class="lcs" id="lcDs"></p><p class="lcs" id="lcSs"></p>
-    <button class="btn alt" id="lcScan" disabled>RAKİBİNİ TARA</button><button class="btn" id="lcRdy" disabled>HAZIRIM</button><button class="btn alt" id="lcBack">İPTAL</button></div>`;
-    drawQr();bindLobby();
-  }else if(view=='join'){
-    L.innerHTML=`<div class="card"><h1>ODAYA <span>KATIL</span></h1><div id="lcCode">${M.code}</div>
-    <p class="lcs" id="lcMs">Bağlanılıyor…</p><p class="lcs" id="lcDs"></p><p class="lcs" id="lcSs"></p>
-    <button class="btn alt" id="lcScan" disabled>RAKİBİNİ TARA</button><button class="btn" id="lcRdy" disabled>HAZIRIM</button><button class="btn alt" id="lcBack">İPTAL</button></div>`;
-    bindLobby();
+    <p class="lcs" id="lcMs">${M.host?'Oyuncular bekleniyor…':'Bağlanılıyor…'}</p>
+    <div id="lcRos"></div>
+    <p class="lcs" id="lcDs"></p><p class="lcs" id="lcSs"></p><div class="lcwarn" id="lcSw" style="display:none"></div>
+    <button class="btn alt" id="lcTm">TAKIM DEĞİŞTİR</button><button class="btn" id="lcRdy" disabled>HAZIRIM</button><button class="btn alt" id="lcBack">ÇIK</button></div>`;
+    drawQr();$$('lcRdy').onclick=setReady;$$('lcTm').onclick=()=>teamReq(M.me);$$('lcBack').onclick=exit;
+    $$('lcRos').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.scan)startScan(b.dataset.scan);else if(b.dataset.sw)teamReq(b.dataset.sw)};
+    rosUi();
   }else if(view=='end'){
-    const win=M.myK>=KILLS;
-    L.innerHTML=`<div class="card"><h1>${win?'KAZAN<span>DIN</span>':'KAYBET<span>TİN</span>'}</h1>
-    <div class="num">${M.myK} - ${M.opK}</div><p class="sub">${esc(M.name)} vs ${esc(M.opName)}</p>
+    const t=myTeam(),win=M.sc[t]>=M.target,ps=Object.values(M.pl).sort((a,b)=>b.k-a.k||a.d-b.d);
+    L.innerHTML=`<div class="card"><h1>${win?'KAZAN<span>DINIZ</span>':'KAYBET<span>TİNİZ</span>'}</h1>
+    <div class="num"><span style="color:${tc(t)}">${M.sc[t]}</span> - <span style="color:${tc(foe(t))}">${M.sc[foe(t)]}</span></div><p class="sub">${tn(t)} vs ${tn(foe(t))}</p>
+    <table class="lcTab"><tr><th>OYUNCU</th><th>İNDİRME</th><th>ÖLÜM</th></tr>${ps.map(p=>`<tr><td style="color:${tc(p.team)}">${esc(p.name)}${p.id==M.me?' (SEN)':''}</td><td>${p.k|0}</td><td>${p.d|0}</td></tr>`).join('')}</table>
     <p class="lcs" id="lcMs">${esc(info||'')}</p>
-    ${M.conn?'<button class="btn" id="lcRe">RÖVANŞ</button>':''}<button class="btn alt" id="lcBack">ÇIK</button></div>`;
-    if($$('lcRe'))$$('lcRe').onclick=()=>{M.rematch=true;send({t:'re'});ms('Rakibin cevabı bekleniyor…');checkRematch()};
+    ${M.host||M.conn?'<button class="btn" id="lcRe">ODAYA DÖN</button>':''}<button class="btn alt" id="lcBack">ÇIK</button></div>`;
+    if($$('lcRe'))$$('lcRe').onclick=()=>{M.ready=false;if(M.host){const p=me();if(p)p.ready=false;roster()}else send({t:'rdy',v:0});lobby('room')};
     $$('lcBack').onclick=exit;
   }
 }
-function bindLobby(){$$('lcRdy').onclick=setReady;$$('lcScan').onclick=startScan;$$('lcBack').onclick=exit;detStatus()}
 function grabName(){const v=($$('lcName').value||'').trim().slice(0,12);if(!v){ms('Önce adını yaz','bad');return false}M.name=v;try{localStorage.setItem('neonAvciName',v)}catch(e){}return true}
 function ms(t,c){const e=$$('lcMs');if(e){e.textContent=t;e.className='lcs'+(c?' '+c:'')}}
+const linked=()=>M.host||!!(M.conn&&M.conn.open);
+function canScan(){return !!(M.det&&M.stream)}
+function rosUi(){
+  const R=$$('lcRos');if(!R||M.view!='room')return;
+  const ps=Object.values(M.pl),cs=canScan();
+  R.innerHTML=['A','B'].map(t=>`<div class="lct"><h3 style="color:${tc(t)}">${tn(t)} <small>${ps.filter(p=>p.team==t).length}/${TEAM_MAX}</small></h3>`+
+    ps.filter(p=>p.team==t).map(p=>{const mine=p.id==M.me;
+      return `<div class="lcp${p.on===false?' off':''}" style="border-color:${tc(t)}66"><span class="n"><b>${esc(p.name)}${mine?' (SEN)':''}${p.host?' ★':''}</b><i class="${p.sig?'ok':''}">${p.on===false?'bağlantı yok':p.sig?'tarandı ✓':'taranmadı'}${p.ready?' · hazır':''}</i></span>`+
+      (!mine?`<button data-scan="${esc(p.id)}"${cs?'':' disabled'}>${p.sig?'↻':'TARA'}</button>`:'')+(M.host?`<button data-sw="${esc(p.id)}" aria-label="Takım değiştir">⇄</button>`:'')+'</div>'}).join('')+'</div>').join('');
+  detStatus();
+}
 function detStatus(){
   const e=$$('lcDs');if(!e)return;
   if(M.det){e.textContent='Kamera ve kişi tanıma hazır ✓';e.className='lcs ok'}
   else if(M.detErr){e.textContent='Kişi tanıma açılamadı: '+M.detErr;e.className='lcs bad'}
   else{e.textContent='Kişi tanıma yükleniyor…';e.className='lcs'}
-  const can=!!(M.det&&M.conn&&M.stream),sc=$$('lcScan'),ss=$$('lcSs');
-  if(sc){sc.disabled=!can||M.ready;sc.textContent=M.sig?'TEKRAR TARA':'RAKİBİNİ TARA'}
-  if(ss){ss.textContent=M.sig?'Rakip tarandı ✓ Odadaki diğer kişiler sivil sayılır.':can?'Şimdi rakibini tara: kamerayı ona çevir. İpucu: rakip canlı renkli bir üst giyerse tanıma çok daha iyi olur.':'';ss.className='lcs'+(M.sig?' ok':'')}
-  const r=$$('lcRdy');if(r)r.disabled=!(can&&M.sig)||M.ready;
+  const os=others(),miss=os.filter(p=>!p.sig),ss=$$('lcSs'),ok=linked()&&canScan()&&os.length>0&&!miss.length;
+  if(ss){ss.textContent=!os.length?'':miss.length?'Herkes bir kez taranmalı: oyuncunun yanındaki TARA\'ya bas ve kamerayı ona çevir. Taramayı herhangi bir telefon yapabilir; sonuç herkese gider. İpucu: herkes farklı renkte üst giysin.':'Herkes tarandı ✓ Kamerada tanınmayan kişiler sivil sayılır.';ss.className='lcs'+(os.length&&!miss.length?' ok':'')}
+  // rakip takımlarda kıyafeti çok benzeyen iki kişi karışabilir: önceden uyar
+  const sw=$$('lcSw');if(sw){const ps=Object.values(M.pl).filter(p=>p.sig),bad=[];for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(ps[i].team!=ps[j].team&&bhat(ps[i].sig,ps[j].sig)>.8)bad.push(esc(ps[i].name)+' – '+esc(ps[j].name));
+    sw.innerHTML=bad.length?'Kıyafetleri çok benziyor: <b>'+bad.join(', ')+'</b>. Biri farklı renkte bir üst giyip tekrar taransın, yoksa oyun onları karıştırabilir.':'';sw.style.display=bad.length?'block':'none'}
+  const r=$$('lcRdy');if(r){r.disabled=!ok||M.ready;r.textContent=M.ready?'HAZIR ✓':'HAZIRIM'}
+  const tm=$$('lcTm');if(tm)tm.disabled=M.ready||!linked();
+  if(M.view=='room'&&M.host){const n=Object.keys(M.pl).length,nr=Object.values(M.pl).filter(p=>p.ready).length;
+    ms(n<2?'Oyuncular bekleniyor…':!(teamCount('A')&&teamCount('B'))?'İki takımda da en az 1 kişi olmalı':nr<n?'Hazır: '+nr+'/'+n:'Başlıyor…',n>=2&&teamCount('A')&&teamCount('B')?'ok':'')}
 }
+const teamCount=t=>Object.values(M.pl).filter(p=>p.team==t).length;
 function drawQr(){
   const url=location.origin+location.pathname+location.search+'#oda='+M.code;M.url=url;
   try{const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),s=6,c=document.createElement('canvas');c.width=c.height=n*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*s,n*s);x.fillStyle='#000';
-    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(k*s,r*s,s,s);$$('lcQr').appendChild(c)}catch(e){$$('lcQr').textContent='QR oluşturulamadı'}
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(k*s,r*s,s,s);$$('lcQr').appendChild(c)}catch(e){const q=$$('lcQr');if(q)q.textContent='QR oluşturulamadı'}
 }
 async function prep(){
   // kamera ve kişi tanımayı arkada hazırla
   const ok=await camOn();if(!ok){M.detErr='Kamera izni verilmedi';detStatus();return}
-  detStatus();try{await loadDetector()}catch(e){}detStatus();
+  detStatus();try{await loadDetector()}catch(e){}rosUi();
 }
 
 // ---------- ağ ----------
+// Oyuncular yalnızca oda sahibine bağlanır; oda sahibi mesajları ilgili oyunculara iletir.
+// send(o): misafirde oda sahibine; send(o,'*'): herkese; send(o,id): tek bir oyuncuya
+function send(o,to){
+  if(M.host){o.from=o.from||M.me;const put=c=>{try{if(c&&c.open)c.send(o)}catch(e){}};
+    if(to&&to!=='*')put(M.conns[to]);else if(to==='*'||!to)for(const k in M.conns)if(k!==o.from)put(M.conns[k])}
+  else{if(to)o.to=to;try{if(M.conn&&M.conn.open)M.conn.send(o)}catch(e){}}
+}
+function ser(){return Object.values(M.pl).map(p=>({id:p.id,name:p.name,team:p.team,on:p.on!==false,ready:!!p.ready,host:!!p.host,k:p.k|0,d:p.d|0,hp:p.hp,s:p.sig?Array.from(p.sig,v=>Math.round(v*1e4)/1e4):null}))}
+function applyRoster(list){
+  const np={};for(const q of list||[]){const id=String(q.id).slice(0,12);np[id]={id,name:String(q.name||'OYUNCU').slice(0,12),team:q.team=='B'?'B':'A',on:q.on!==false,ready:!!q.ready,host:!!q.host,k:q.k|0,d:q.d|0,hp:clamp(+q.hp,0,MAXHP),sig:Array.isArray(q.s)&&q.s.length==SIGN?Float32Array.from(q.s):null}}
+  if(np[M.me]){np[M.me].hp=M.hp;M.ready=np[M.me].ready}M.pl=np;
+}
+function roster(){if(!M.host)return;send({t:'ros',pl:ser(),target:M.target},'*');rosUi();scoreUi()}
+function state(){return{pl:ser(),sc:M.sc,target:M.target,phase:M.phase=='count'?'play':M.phase}}
 async function host(){
   audio();
   try{await Promise.all([script('lib/peerjs.min.js'),script('lib/qrcode.js')])}catch(e){ms('Bağlantı kütüphanesi yüklenemedi','bad');return}
   ms('Oda açılıyor…');
   const tryOpen=n=>{
     M.code=mkCode();const p=new Peer(PFX+M.code,PEER_OPT);M.peer=p;M.host=true;
-    p.on('open',()=>{lobby('host');prep()});
-    p.on('connection',c=>{
-      if(M.conn&&M.conn.open&&M.phase!='drop'){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
-      bind(c)});
+    p.on('open',()=>{M.pl={[M.me]:{id:M.me,name:M.name,team:'A',on:true,ready:false,host:true,k:0,d:0,hp:MAXHP,sig:null}};lobby('room');prep()});
+    p.on('connection',c=>{c.on('data',d=>hostRecv(c,d));c.on('close',()=>gone(c));c.on('error',()=>gone(c))});
     p.on('disconnected',()=>{if(M.on&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1000)});
     p.on('error',e=>{if(e.type=='unavailable-id'&&n<4){p.destroy();tryOpen(n+1)}else if(M.phase=='lobby')ms('Bağlantı hatası: '+(e.type||e.message),'bad')});
   };
   tryOpen(0);
 }
+function deny(c,why){try{c.send({t:'deny',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)}
+function hostHi(c,d){
+  const id=String(d.id||'').slice(0,12);if(!id||id==M.me){deny(c,'Geçersiz oyuncu');return}
+  let p=M.pl[id];const live=M.phase=='play'||M.phase=='count';
+  if(!p){
+    if(live){deny(c,'Maç sürüyor. Bitince tekrar katıl.');return}
+    if(Object.keys(M.pl).length>=TEAM_MAX*2){deny(c,'Oda dolu (en fazla 10 kişi)');return}
+    p=M.pl[id]={id,team:teamCount('A')<=teamCount('B')?'A':'B',hp:MAXHP,k:0,d:0,ready:false,sig:null};
+  }
+  const old=M.conns[id];if(old&&old!==c)try{old.close()}catch(e){}
+  M.conns[id]=c;c.pid=id;p.name=String(d.name||'OYUNCU').slice(0,12);p.on=true;p.last=performance.now();p.offAt=0;
+  try{c.send(live?Object.assign({t:'sync'},state()):{t:'wel'})}catch(e){}
+  if(live)feedTxt(p.name+' geri döndü');else if(M.view=='room')beep(660,990,.12,'triangle',.08);
+  roster();
+}
+function hostRecv(c,d){
+  if(!d||typeof d!='object')return;
+  if(d.t=='hi'){hostHi(c,d);return}
+  const id=c.pid;if(!id||M.conns[id]!==c)return;const p=M.pl[id];if(p)p.last=performance.now();
+  d.from=id;
+  if(d.to&&d.to!=='*'&&d.to!==M.me){const t=M.conns[d.to];try{if(t&&t.open)t.send(d)}catch(e){}return}
+  if(d.to==='*')for(const k in M.conns)if(k!==id){const t=M.conns[k];try{if(t&&t.open)t.send(d)}catch(e){}}
+  onMsg(d);
+}
+function gone(c){
+  const id=c.pid;if(!id||M.conns[id]!==c)return;delete M.conns[id];const p=M.pl[id];if(!p)return;
+  if(M.phase=='lobby'&&M.view!='end'||M.phase=='scan')delete M.pl[id];else{p.on=false;p.offAt=performance.now();if(M.phase=='play')feedTxt(p.name+' bağlantısı koptu')}
+  roster();
+}
 async function join(code){
-  audio();M.code=code;M.host=false;
-  try{await script('lib/peerjs.min.js')}catch(e){ms('Bağlantı kütüphanesi yüklenemedi','bad');return}
-  lobby('join');prep();
+  audio();M.code=code;M.host=false;M.denied=false;M.pl={};
+  try{await Promise.all([script('lib/peerjs.min.js'),script('lib/qrcode.js')])}catch(e){ms('Bağlantı kütüphanesi yüklenemedi','bad');return}
+  lobby('room');prep();
   const p=new Peer(PEER_OPT);M.peer=p;
   p.on('open',()=>dial());
   p.on('disconnected',()=>{if(M.on&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1000)});
-  p.on('error',e=>{if(e.type=='peer-unavailable'){if(M.phase=='lobby')ms('Oda bulunamadı. Kodu kontrol et.','bad')}else if(M.phase=='lobby')ms('Bağlantı hatası: '+(e.type||e.message),'bad')});
+  p.on('error',e=>{if(e.type=='peer-unavailable'){if(M.phase=='lobby'&&!M.joined)ms('Oda bulunamadı. Kodu kontrol et.','bad')}else if(M.phase=='lobby')ms('Bağlantı hatası: '+(e.type||e.message),'bad')});
 }
-function dial(){if(!M.peer||M.peer.destroyed||!M.peer.open)return;const c=M.peer.connect(PFX+M.code,{reliable:true,serialization:'json'});bind(c)}
-function bind(c){
-  c.on('open',()=>{
-    const re=M.phase=='drop';M.conn=c;M.lastMsg=performance.now();
-    send({t:'hi',name:M.name,re});
-    if(re){resync();M.phase='play';status('');msg('BAĞLANTI GERİ GELDİ',1.2)}
-    else{ms('Bağlandı ✓','ok');detStatus()}
-  });
-  c.on('data',onMsg);
-  c.on('close',()=>{if(M.conn===c)lost()});
-  c.on('error',()=>{if(M.conn===c)lost()});
+function dial(){if(!M.peer||M.peer.destroyed||!M.peer.open||M.denied)return;const c=M.peer.connect(PFX+M.code,{reliable:true,serialization:'json'});
+  c.on('open',()=>{if(M.conn&&M.conn!==c&&M.conn.open){c.close();return}M.conn=c;M.lastMsg=performance.now();c.send({t:'hi',id:M.me,name:M.name})});
+  c.on('data',d=>{if(c!==M.conn)return;M.lastMsg=performance.now();onMsg(d)});
+  c.on('close',()=>{if(M.conn===c)lost()});c.on('error',()=>{if(M.conn===c)lost()});
 }
-function send(o){try{if(M.conn&&M.conn.open)M.conn.send(o)}catch(e){}}
 function lost(){
-  if(!M.on)return;
-  if(M.phase=='scan'){M.scan=null;M.phase='lobby';L.style.display='grid'}
-  if(M.phase=='lobby'){M.conn=null;M.ready=false;M.opReady=false;ms(M.host?'Rakip ayrıldı. Yeni rakip bekleniyor…':'Bağlantı koptu','bad');detStatus();return}
-  if(M.phase=='play'||M.phase=='count'){M.phase='drop';M.dropT=DROP;M.conn=null;M.holding=false;status('Bağlantı koptu · yeniden bağlanılıyor…')}
-  else if(M.phase=='end'){M.conn=null;const b=$$('lcRe');if(b)b.remove();ms('Rakip ayrıldı')}
+  if(!M.on||M.host)return;M.conn=null;
+  if(M.phase=='scan'){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid'}
+  if(M.phase=='lobby'){if(M.denied)return;if(M.view=='room'){ms('Bağlantı koptu · yeniden bağlanılıyor…','bad');rosUi()}else if(M.view=='end'){const b=$$('lcRe');if(b)b.remove()}M.redial=2;return}
+  if(M.phase=='play'||M.phase=='count'){M.phase='drop';M.dropT=DROP;M.redial=0;M.holding=false;status('Bağlantı koptu · yeniden bağlanılıyor…')}
 }
-function resync(){send({t:'sync',hp:M.hp,myK:M.myK,opK:M.opK})}
 function onMsg(d){
-  if(!d||typeof d!='object')return;M.lastMsg=performance.now();
+  if(!d||typeof d!='object')return;const f=d.from;
   switch(d.t){
-    case 'hi':M.opName=String(d.name||'RAKİP').slice(0,12);$$('lcOp').textContent=M.opName.toUpperCase();
-      // sayfayı yenileyip geri dönen oyuncu: maça kaldığı yerden devam eder
-      if(d.re&&!M.host&&M.phase=='lobby'){startMatch();M.phase='play';msg('MAÇA DÖNDÜN',1.2)}if(M.phase=='lobby'){ms('Rakip: '+M.opName+' ✓','ok');detStatus()}break;
-    case 'full':ms('Bu oda dolu','bad');break;
-    case 'rdy':M.opReady=true;tryGo();break;
-    case 'go':startMatch();break;
+    case 'wel':M.joined=true;try{localStorage.setItem('neonAvciRoom',M.code)}catch(e){}ms('Odaya girdin ✓','ok');break;
+    case 'deny':M.denied=true;ms(String(d.why||'Odaya girilemedi'),'bad');break;
+    case 'ros':if(!M.host){applyRoster(d.pl);M.target=+d.target||M.target;rosUi();scoreUi();if(M.view=='room'&&M.joined&&!M.ready)ms('Odaya girdin ✓','ok')}break;
+    case 'sync':if(M.host)break;M.joined=true;applyRoster(d.pl);M.sc=d.sc||M.sc;M.target=+d.target||M.target;
+      if(d.phase=='play'){if(M.phase=='drop'){M.phase='play';status('');msg('BAĞLANTI GERİ GELDİ',1.2)}else{startMatch(true);msg('MAÇA DÖNDÜN',1.4)}}scoreUi();break;
+    case 'sig':if(M.host&&M.pl[d.id]&&Array.isArray(d.s)&&d.s.length==SIGN){M.pl[d.id].sig=Float32Array.from(d.s);roster()}break;
+    case 'team':if(M.host&&(d.id==f||f==M.me))swapTeam(d.id);break;
+    case 'rdy':if(M.host&&M.pl[f]){M.pl[f].ready=!!d.v;roster();tryGo()}break;
+    case 'go':if(!M.host){applyRoster(d.pl);M.target=+d.target||KILLS;startMatch()}break;
     case 'shot':takeShot(d);break;
-    case 'hp':M.opHp=clamp(+d.hp,0,MAXHP);break;
-    case 'dead':M.myK++;M.opHp=0;score();msg(d.hs?'KAFADAN İNDİRDİN!':'İNDİRDİN!',1.4);FX.kill();buzz([30,30,60]);MUS.level();if(M.myK>=KILLS)finish();else VO.say(M.myK==KILLS-1?'Son öldürme! Bitir onu':d.hs?'Kafadan indirildi':'Rakip indirildi');break;
-    case 'sync':M.opHp=clamp(+d.hp,0,MAXHP);M.myK=Math.max(M.myK,+d.opK||0);M.opK=Math.max(M.opK,+d.myK||0);score();break;
-    case 'ping':send({t:'pong',ts:d.ts});break;
+    case 'hp':if(M.pl[f])M.pl[f].hp=clamp(+d.hp,0,MAXHP);break;
+    case 'dead':onDead(f,d.by,d.hs);break;
+    case 'sc':if(!M.host){M.sc=d.sc||M.sc;for(const [id,k,dd] of d.kd||[])if(M.pl[id]){M.pl[id].k=k;M.pl[id].d=dd}scoreUi();MUS.level()}break;
+    case 'end':if(!M.host&&M.phase!='end'){M.sc=d.sc||M.sc;for(const [id,k,dd] of d.kd||[])if(M.pl[id]){M.pl[id].k=k;M.pl[id].d=dd}finish(d.why)}break;
+    case 'ping':if(M.host)send({t:'pong',ts:d.ts},f);break;
     case 'pong':M.ping=Math.round(performance.now()-d.ts);break;
-    case 're':M.opRematch=true;checkRematch();break;
-    case 'bye':M.conn=null;if(M.phase=='end'){const b=$$('lcRe');if(b)b.remove();ms('Rakip ayrıldı')}else{M.phase='play';finish('Rakip oyundan çıktı')}break;
+    case 'bye':
+      if(M.host){const c=M.conns[f];if(c){c.pid=null;delete M.conns[f];try{c.close()}catch(e){}}const p=M.pl[f];if(p){if(M.phase=='lobby'&&M.view!='end')delete M.pl[f];else{p.on=false;p.offAt=performance.now()}feedTxt(p.name+' oyundan çıktı');roster()}}
+      else{M.denied=true;M.conn=null;if(M.phase=='play'||M.phase=='count'||M.phase=='drop')finish('Oda sahibi oyundan çıktı');else if(M.view=='end'){const b=$$('lcRe');if(b)b.remove();ms('Oda kapandı')}else ms('Oda sahibi odayı kapattı','bad')}break;
   }
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,isNaN(v)?a:v));
-function setReady(){audio();VO.prime();M.ready=true;send({t:'rdy'});ms('Rakip bekleniyor…');detStatus();tryGo()}
-function tryGo(){if(M.host&&M.ready&&M.opReady&&M.phase=='lobby'){send({t:'go'});startMatch()}}
-function checkRematch(){if(M.rematch&&M.opRematch){M.rematch=M.opRematch=false;M.ready=M.opReady=true;M.phase='lobby';if(M.host){send({t:'go'});startMatch()}}}
+function teamReq(id){if(M.ready&&id==M.me)return;if(M.host)swapTeam(id);else send({t:'team',id})}
+function swapTeam(id){const p=M.pl[id];if(!p||M.phase!='lobby')return;const t=foe(p.team);if(teamCount(t)>=TEAM_MAX)return;p.team=t;p.ready=false;if(id==M.me)M.ready=false;roster()}
+function setReady(){audio();VO.prime();M.ready=true;if(M.host){const p=me();if(p)p.ready=true;roster();tryGo()}else send({t:'rdy',v:1});detStatus()}
+function tryGo(){
+  if(!M.host||M.phase!='lobby'||M.view!='room')return;const ps=Object.values(M.pl);
+  if(ps.length<2||!teamCount('A')||!teamCount('B')||!ps.every(p=>p.on!==false&&p.ready&&p.sig))return;
+  M.target=KILLS*Math.max(teamCount('A'),teamCount('B'));
+  for(const p of ps){p.k=p.d=0;p.hp=MAXHP}
+  send({t:'go',pl:ser(),target:M.target},'*');startMatch();
+}
 
 // ---------- maç ----------
-function startMatch(){
-  L.style.display='none';M.phase='count';M.cd=3.2;M.cdEnd=performance.now()+3200;M.hp=MAXHP;M.opHp=MAXHP;M.myK=0;M.opK=0;M.ammo=MAG;M.rl=0;amUi();M.dead=0;M.inv=0;M.ready=M.opReady=false;
-  $$('lcMe').textContent=(M.name||'SEN').toUpperCase();$$('lcOp').textContent=M.opName.toUpperCase();score();hpUi();status('');
+function startMatch(resume){
+  L.style.display='none';M.view='';M.hp=MAXHP;M.ammo=MAG;M.rl=0;amUi();M.dead=0;M.inv=0;M.seen={};M.feed=[];feedUi();
+  if(resume){M.phase='play';MUS.start()}else{M.phase='count';M.cd=3.2;M.cdEnd=performance.now()+3200;M.sc={A:0,B:0}}
+  for(const p of Object.values(M.pl)){p.ready=false;if(!resume){p.k=p.d=0;p.hp=MAXHP}}M.ready=false;
+  if(M.host)roster();
+  scoreUi();hpUi();status('');
+  try{localStorage.setItem('neonAvciRoom',M.code)}catch(e){}
 }
-function score(){$$('lcSc').textContent=M.myK+' - '+M.opK}
+function scoreUi(){const t=myTeam();M.myK=M.sc[t]|0;M.opK=M.sc[foe(t)]|0;
+  const a=$$('lcMe'),b=$$('lcOp');a.textContent=tn(t);a.style.color=tc(t);b.textContent=tn(foe(t));b.style.color=tc(foe(t));
+  $$('lcSc').textContent=M.myK+' - '+M.opK;$$('lcGoal').textContent='Hedef: '+M.target+' indirme'}
 function hpUi(){$$('lcHp').innerHTML=Array.from({length:MAXHP},(_,i)=>'<i'+(i<M.hp?'':' class="off"')+'></i>').join('')}
 function status(t){$$('lcSt').textContent=t}
 let msgT=0;function msg(t,d,sub){const e=$$('lcMsg');e.innerHTML=esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');msgT=d}
-function finish(why){M.holding=false;MUS.stop();const w=M.myK>=KILLS;FX.end(w);VO.say(w?'Zafer! Kazandın':'Yenildin');lobby('end',why||'');M.phase='end'}
+function feedAdd(k,v,hs){M.feed.unshift({h:`<span style="color:${tc(k.team)}">${esc(k.name)}</span> ${hs?'<b>⌖</b>':'▸'} <span style="color:${tc(v.team)}">${esc(v.name)}</span>`,life:6});feedUi()}
+function feedTxt(t){if(!M.feed)return;M.feed.unshift({h:esc(t),life:5});feedUi()}
+function feedUi(){M.feed=M.feed.slice(0,4);$$('lcFeed').innerHTML=M.feed.map(e=>'<div>'+e.h+'</div>').join('')}
+function finish(why){
+  M.holding=false;MUS.stop();const w=M.sc[myTeam()]>=M.target;FX.end(w);VO.say(w?'Zafer! Takımın kazandı':'Takımın yenildi');
+  for(const p of Object.values(M.pl))p.ready=false;M.ready=false;
+  lobby('end',why||'');M.phase='end';
+}
+function onDead(vid,by,hs){
+  const v=M.pl[vid],k=M.pl[by];if(!v)return;v.hp=0;
+  if(k)feedAdd(k,v,hs);
+  if(by===M.me&&vid!==M.me){msg(hs?'KAFADAN İNDİRDİN!':'İNDİRDİN!',1.4,v.name);FX.kill();buzz([30,30,60]);
+    VO.say(M.sc[myTeam()]+1==M.target-1?'Son öldürme! Bitirin':hs?'Kafadan indirildi':v.name+' indirildi')}
+  else if(vid!==M.me&&v.team==myTeam()){VO.say(v.name+' düştü')}
+  // skor yalnızca oda sahibinde tutulur ve herkese dağıtılır
+  if(M.host&&k&&k.team!==v.team&&(M.phase=='play'||M.phase=='count')){
+    k.k=(k.k|0)+1;v.d=(v.d|0)+1;M.sc[k.team]++;const kd=Object.values(M.pl).map(p=>[p.id,p.k|0,p.d|0]);
+    send({t:'sc',sc:M.sc,kd},'*');scoreUi();MUS.level();
+    if(M.sc[k.team]>=M.target){send({t:'end',sc:M.sc,kd},'*');setTimeout(()=>{if(M.phase!='end')finish()},900)}
+  }
+}
 function onTarget(){
   const cx=W/2,cy=H/2;
   for(const b of M.boxes){if(!b.enemy)continue;const pad=Math.max(6,b.w*.03);
@@ -254,16 +359,15 @@ function onTarget(){
     }}
   return null;
 }
-function underCross(){const cx=W/2,cy=H/2;return M.boxes.find(b=>cx>b.x&&cx<b.x+b.w&&cy>b.y&&cy<b.y+b.h)||null
-}
+function underCross(){const cx=W/2,cy=H/2;return M.boxes.find(b=>cx>b.x&&cx<b.x+b.w&&cy>b.y&&cy<b.y+b.h)||null}
 function fire(){
   if(M.phase!='play'||M.dead>0||M.fireT>0||M.rl>0)return;
   if(M.tooClose){if(!M.warnT){msg('ÇOK YAKINSIN',1,'Geri çekil, ateş kilitli');beep(300,200,.15,'square',.08);M.warnT=1}return}
   if(M.ammo<=0){M.fireT=.25;FX.dry();reload();return}
   M.ammo--;amUi();M.fireT=GAP;FX.shot();GUN.fire(M.ammo<=0);buzz(25);M.bloom=1;M.mf=.06;
   const b=onTarget();
-  if(b){send({t:'shot',dmg:b.head?2:1,hs:b.head?1:0});M.marks.push({life:.3,hs:b.head});if(b.head){FX.head();msg('KAFADAN!',.8)}else FX.hit();sparks(W/2,H/2,'#ffb347',b.head?24:14)}
-  else{const c=underCross();if(c&&!c.enemy)M.civT=1.2;sparks(W/2,H/2,'#bbb',6,.5)}
+  if(b){send({t:'shot',dmg:b.head?2:1,hs:b.head?1:0},b.pid);M.marks.push({life:.3,hs:b.head});if(b.head){FX.head();msg('KAFADAN!',.8)}else FX.hit();sparks(W/2,H/2,'#ffb347',b.head?24:14)}
+  else{const c=underCross();if(c&&c.friend)M.frT=1.2;else if(c&&!c.enemy)M.civT=1.2;sparks(W/2,H/2,'#bbb',6,.5)}
   if(M.ammo<=0)setTimeout(()=>{if(M.phase=='play'&&M.ammo<=0)reload()},350);
 }
 function reload(){if(M.rl>0||M.ammo>=MAG||M.phase!='play')return;M.rl=RELOAD;FX.reload();GUN.reload();amUi()}
@@ -271,11 +375,13 @@ function amUi(){$$('lcAm').innerHTML=(M.rl>0?'<small>DOLDURULUYOR…</small>':''
 const SP=[];function sparks(x,y,c,n,sp){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(60+Math.random()*260)*(sp||1);SP.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.25+Math.random()*.25,c})}}
 function takeShot(d){
   if(M.phase!='play')return;
-  const now=performance.now()/1000;
-  // kurban tarafı doğrulama: ölüyken, dokunulmazken ve silahın ateş hızından sık gelen vuruşları kabul etme
-  if(M.dead>0||M.inv>0||now-M.lastHit<HIT_GAP)return;
-  const dmg=d.dmg==2?2:1;M.lastHit=now;M.hp=Math.max(0,M.hp-dmg);hpUi();M.flash=dmg>1?.7:.45;FX.hurt(M.hp,dmg>1);buzz(dmg>1?[150,40,200]:[80,30,120]);send({t:'hp',hp:M.hp});
-  if(M.hp<=0){M.dead=RESPAWN;M.opK++;score();send({t:'dead',hs:dmg>1?1:0});msg(dmg>1?'KAFADAN VURULDUN':'VURULDUN',RESPAWN,M.opK>=KILLS?'':'Yeniden doğuyorsun…');FX.death();VO.say(M.opK>=KILLS?'':M.opK==KILLS-1?'Dikkat! Rakip son öldürmede':'Vuruldun');MUS.level();if(M.opK>=KILLS)setTimeout(()=>{if(M.phase=='play')finish()},900)}
+  const now=performance.now()/1000,sh=M.pl[d.from];
+  // kurban tarafı doğrulama: takım arkadaşından, ölüyken, dokunulmazken ve ateş hızından sık gelen vuruşları kabul etme
+  if(!sh||sh.team==myTeam()||M.dead>0||M.inv>0||now-M.lastHit<HIT_GAP)return;
+  const dmg=d.dmg==2?2:1;M.lastHit=now;M.hp=Math.max(0,M.hp-dmg);hpUi();M.flash=dmg>1?.7:.45;FX.hurt(M.hp,dmg>1);buzz(dmg>1?[150,40,200]:[80,30,120]);send({t:'hp',hp:M.hp},'*');
+  if(M.hp<=0){M.dead=RESPAWN;send({t:'dead',by:d.from,hs:dmg>1?1:0},'*');
+    msg(dmg>1?'KAFADAN VURULDUN':'VURULDUN',RESPAWN,sh.name+' vurdu · yeniden doğuyorsun…');FX.death();onDead(M.me,d.from,dmg>1?1:0);
+    VO.say(M.opK>=M.target-2?'Dikkat! Rakip takım bitirmek üzere':'Vuruldun');MUS.level()}
 }
 
 // ---------- döngü ----------
@@ -284,24 +390,32 @@ function loop(now){
   if(!M.on)return;requestAnimationFrame(loop);
   const dt=Math.min(.1,(now-last)/1000||0);last=now;M.t+=dt;
   detect(now);
-  if(M.phase=='count'){M.cd=(M.cdEnd-now)/1000;const n=Math.ceil(M.cd);if(n!=M.cdn&&n>0){M.cdn=n;msg(String(n),.9);FX.tick();VO.say(['','Bir','İki','Üç'][n]||'')}if(M.cd<=0){M.phase='play';M.cdn=0;msg('SAVAŞ!',1);FX.go();VO.say('Savaş!');MUS.start()}}
+  if(M.phase=='count'){M.cd=(M.cdEnd-now)/1000;const n=Math.ceil(M.cd);if(n!=M.cdn&&n>0){M.cdn=n;msg(String(n),.9,n==3?tn(myTeam())+' TAKIMDASIN':'');FX.tick();VO.say(['','Bir','İki','Üç'][n]||'')}if(M.cd<=0){M.phase='play';M.cdn=0;msg('SAVAŞ!',1);FX.go();VO.say('Savaş!');MUS.start()}}
   if(M.phase=='play'){
     M.fireT=Math.max(0,M.fireT-dt);if(M.rl>0){M.rl-=dt;if(M.rl<=0){M.rl=0;M.ammo=MAG;amUi()}}if(M.holding)fire();
-    if(M.dead>0){M.dead-=dt;if(M.dead<=0){M.hp=MAXHP;hpUi();M.inv=INV;send({t:'hp',hp:M.hp});msg('',0);FX.respawn()}}
+    if(M.dead>0){M.dead-=dt;if(M.dead<=0){M.hp=MAXHP;hpUi();M.inv=INV;send({t:'hp',hp:M.hp},'*');const p=me();if(p)p.hp=MAXHP;msg('',0);FX.respawn()}}
     if(M.hp<=2&&M.hp>0&&M.dead<=0){M.hbT=(M.hbT||0)-dt;if(M.hbT<=0){M.hbT=M.hp==1?.55:.8;FX.heart()}}
     M.inv=Math.max(0,M.inv-dt);
-    if(M.conn&&now-M.lastMsg>6000)lost();
+    if(!M.host&&M.conn&&now-M.lastMsg>6000){try{M.conn.close()}catch(e){}lost()}
+  }
+  if(M.host&&M.phase!='end'){
+    // sessiz kalan oyuncunun bağlantısını kapat; bir takımın hiç oyuncusu kalmadıysa maç biter
+    for(const id in M.conns){const p=M.pl[id];if(p&&now-(p.last||now)>6000){const c=M.conns[id];try{c.close()}catch(e){}gone(c)}}
+    if(M.phase=='play')for(const t of['A','B']){const ps=Object.values(M.pl).filter(p=>p.team==t);if(ps.length&&ps.every(p=>p.on===false&&now-p.offAt>DROP*1000)){const why=tn(t)+' takımının bağlantısı geri gelmedi';M.sc[foe(t)]=Math.max(M.sc[foe(t)],M.target);send({t:'end',sc:M.sc,why},'*');finish(why);break}}
+    if(M.phase=='lobby')for(const id in M.pl){const p=M.pl[id];if(p.on===false&&now-p.offAt>DROP*1000){delete M.pl[id];roster()}}
   }
   if(M.phase=='drop'){M.dropT-=dt;status('Bağlantı koptu · yeniden bağlanılıyor… '+Math.ceil(M.dropT)+' sn');
-    if(!M.host&&(M.redial=(M.redial||0)-dt)<=0){M.redial=2;if(M.peer&&M.peer.disconnected)try{M.peer.reconnect()}catch(e){}dial()}
-    if(M.dropT<=0){status('');finish('Rakibin bağlantısı geri gelmedi')}}
-  if(M.conn&&now-pingT>1000){pingT=now;send({t:'ping',ts:now})}
+    if((M.redial=(M.redial||0)-dt)<=0){M.redial=2;if(M.peer&&M.peer.disconnected)try{M.peer.reconnect()}catch(e){}dial()}
+    if(M.dropT<=0){status('');finish('Oda sahibine bağlanılamadı')}}
+  if(!M.host&&M.phase=='lobby'&&!M.conn&&M.joined&&!M.denied&&M.peer){if((M.redial=(M.redial||0)-dt)<=0){M.redial=2;if(M.peer.disconnected)try{M.peer.reconnect()}catch(e){}dial()}}
+  if(!M.host&&M.conn&&now-pingT>1000){pingT=now;send({t:'ping',ts:now})}
   M.warnT=Math.max(0,(M.warnT||0)-dt);M.flash=Math.max(0,M.flash-dt);
   if(msgT>0){msgT-=dt;if(msgT<=0)$$('lcMsg').innerHTML=''}
-  $$('lcFire').classList.toggle('no',M.phase!='play'||M.dead>0||M.tooClose||M.rl>0);M.civT=Math.max(0,(M.civT||0)-dt);M.bloom=Math.max(0,(M.bloom||0)-dt*5);M.mf=Math.max(0,(M.mf||0)-dt);
+  if(M.feed.length){let ch=false;for(const e of M.feed){e.life-=dt;if(e.life<=0)ch=true}if(ch){M.feed=M.feed.filter(e=>e.life>0);feedUi()}}
+  $$('lcFire').classList.toggle('no',M.phase!='play'||M.dead>0||M.tooClose||M.rl>0);M.civT=Math.max(0,(M.civT||0)-dt);M.frT=Math.max(0,(M.frT||0)-dt);M.bloom=Math.max(0,(M.bloom||0)-dt*5);M.mf=Math.max(0,(M.mf||0)-dt);
   if(M.phase=='scan')scanStep(now);
   GUN.render(dt);
-  if(M.phase=='play'&&M.conn)status(M.ping?'Gecikme '+M.ping+' ms'+(M.fps?' · tanıma '+M.fps+' fps':''):'');
+  if(M.phase=='play')status(M.host?Object.values(M.pl).filter(p=>p.on!==false).length+' oyuncu bağlı'+(M.fps?' · tanıma '+M.fps+' fps':''):M.ping?'Gecikme '+M.ping+' ms'+(M.fps?' · tanıma '+M.fps+' fps':''):'');
   draw(dt);
 }
 let dn=0,dc=0,dcT=0;
@@ -313,24 +427,31 @@ function detect(now){
   dc++;if(now-dcT>1000){M.fps=dc;dc=0;dcT=now}
   const vw=V.videoWidth,vh=V.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
   const dets=r.detections||[];if(dets.length)grab(vw,vh);
-  M.boxes=dets.map(d=>{const b=d.boundingBox;const o={x:ox+b.originX*s,y:oy+b.originY*s,w:b.width*s,h:b.height*s,sc:d.categories[0]?d.categories[0].score:0,sig:sigOf(b,vw,vh)};o.sim=M.sig&&o.sig?bhat(o.sig,M.sig):0;return o});
-  // en çok benzeyen ve eşiği geçen kişi rakip, diğerleri sivil (bir önceki karede rakip bulunduysa eşik biraz gevşer)
-  let best=null,second=0;for(const b of M.boxes){if(!best||b.sim>best.sim){if(best)second=best.sim;best=b}else second=Math.max(second,b.sim)}
-  // eşik + ikinci en benzer kişiden belirgin fark (benzer giyinen sivil yanlışlıkla rakip sayılmasın)
-  const th=M.enemyT>0?SIM_TH-.06:SIM_TH;let en=null;
-  for(const b of M.boxes)b.part=!b.sig||b.h<b.w*1.15||b.y<3||b.y+b.h>H-3;
-  if(best&&M.sig&&best.sim>=th&&best.sim-second>=.08){en=best;M.enemyT=.6}else M.enemyT=Math.max(0,M.enemyT-.07);
-  for(const b of M.boxes)if(b!==en&&!b.part&&b.sig&&b.sim<th)M.civSeen=now;
-  // siperden kafasını uzatan rakip: tam boy görünmediği için kıyafetinden tanınamaz.
-  // Rakibin son görüldüğü yere yakın beliren yarım kişi rakip sayılır; ortamda sivil yoksa tek yarım kişi de rakiptir.
-  if(!en){const L0=M.lastE&&now-M.lastE.t<8000?M.lastE:null;let bd=1e9;
-    for(const b of M.boxes){if(!b.part)continue;const cx=b.x+b.w/2,cy=b.y+b.h/2;
-      if(L0){const d=Math.hypot(cx-L0.x,cy-L0.y);if(d<Math.max(W*.38,L0.w*1.6)&&d<bd){bd=d;en=b}}}
-    if(!en&&M.sig&&M.boxes.length==1&&M.boxes[0].part&&now-(M.civSeen||-1e9)>10000)en=M.boxes[0];
-    if(en)en.peek=true}
-  if(en){en.enemy=true;M.lastE={x:en.x+en.w/2,y:en.y+en.h/2,w:en.w,t:now}}
+  M.boxes=dets.map(d=>{const b=d.boundingBox;return{x:ox+b.originX*s,y:oy+b.originY*s,w:b.width*s,h:b.height*s,sc:d.categories[0]?d.categories[0].score:0,sig:sigOf(b,vw,vh)}});
+  identify(now);
   // ekranı kaplayan kişi = çok yakın (gerçek mesafe değil, görüntüdeki boyut)
   M.tooClose=M.boxes.some(b=>Math.min(b.y+b.h,H)-Math.max(b.y,0)>H*.95);
+}
+// Kamerada görülen her kişiyi taranmış oyunculardan biriyle eşleştir: rakip, takım arkadaşı ya da sivil.
+function identify(now){
+  const cand=others().filter(p=>p.sig),mt=myTeam();
+  for(const b of M.boxes){b.part=!b.sig||b.h<b.w*1.15||b.y<3||b.y+b.h>H-3;b.pid=null;b.sims=b.sig?cand.map(p=>[p,bhat(b.sig,p.sig)]).sort((a,c)=>c[1]-a[1]):[];b.sim=b.sims.length?b.sims[0][1]:0}
+  const used=new Set();
+  // en emin eşleşmeden başlayarak her oyuncu en fazla bir kişiye atanır
+  for(const b of [...M.boxes].sort((a,c)=>c.sim-a.sim)){
+    const s=b.sims.filter(x=>!used.has(x[0].id));if(!s.length)continue;const [p,s1]=s[0],s2=s[1]?s[1][1]:0;
+    const th=now-((M.seen[p.id]||{}).t||-1e9)<600?SIM_TH-.06:SIM_TH;
+    // benzer giyinen iki kişi: farklı takımdalarsa belirgin fark şart; aynı takımdalarsa takımı yine de bellidir
+    if(s1>=th&&(s1-s2>=.08||s[1][0].team==p.team)){b.pid=p.id;used.add(p.id)}
+  }
+  for(const b of M.boxes)if(!b.pid&&!b.part&&b.sig)M.civSeen=now;
+  // siperden kafasını uzatan oyuncu: tam boy görünmediği için kıyafetinden tanınamaz.
+  // Oyuncunun son görüldüğü yere yakın beliren yarım kişi o oyuncu sayılır; 1'e 1'de ortamda sivil yoksa tek yarım kişi de rakiptir.
+  for(const b of M.boxes){if(b.pid||!b.part)continue;const cx=b.x+b.w/2,cy=b.y+b.h/2;let bd=1e9,bp=null;
+    for(const id in M.seen){const L0=M.seen[id];if(used.has(id)||!M.pl[id]||now-L0.t>8000)continue;const d=Math.hypot(cx-L0.x,cy-L0.y);if(d<Math.max(W*.38,L0.w*1.6)&&d<bd){bd=d;bp=id}}
+    if(!bp&&cand.length==1&&M.boxes.length==1&&now-(M.civSeen||-1e9)>10000)bp=cand[0].id;
+    if(bp){b.pid=bp;b.peek=true;used.add(bp)}}
+  for(const b of M.boxes){if(!b.pid)continue;const p=M.pl[b.pid];b.enemy=p.team!=mt;b.friend=!b.enemy;M.seen[b.pid]={x:b.x+b.w/2,y:b.y+b.h/2,w:b.w,t:now}}
 }
 function draw(dt){
   X.clearRect(0,0,W,H);
@@ -338,24 +459,26 @@ function draw(dt){
   for(const b0 of M.boxes){
     const x0=Math.max(6,b0.x),y0=Math.max(6,b0.y),b={x:x0,y:y0,w:Math.min(W-6,b0.x+b0.w)-x0,h:Math.min(H-6,b0.y+b0.h)-y0};
     const play=M.phase=='play'||M.phase=='count';
-    if(play&&!b0.enemy){X.strokeStyle='rgba(200,200,200,.45)';X.setLineDash([6,6]);X.lineWidth=1.5;X.strokeRect(b.x,b.y,b.w,b.h);X.setLineDash([]);X.font='700 12px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='rgba(220,220,220,.8)';X.fillText('SİVİL',b.x+b.w/2,Math.max(64,b.y-8));continue}
-    const c=b0===tg?'#ff3b30':M.phase=='scan'?'#22f0ff':'#ff2e88',k=Math.min(b.w,b.h)*.18;X.strokeStyle=c;X.lineWidth=3;X.shadowColor=c;X.shadowBlur=10;X.beginPath();
+    if(play&&!b0.pid){X.strokeStyle='rgba(200,200,200,.45)';X.setLineDash([6,6]);X.lineWidth=1.5;X.strokeRect(b.x,b.y,b.w,b.h);X.setLineDash([]);X.font='700 12px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='rgba(220,220,220,.8)';X.fillText('SİVİL',b.x+b.w/2,Math.max(64,b.y-8));continue}
+    const p=M.pl[b0.pid];
+    const c=b0===tg?'#ff3b30':M.phase=='scan'?'#22f0ff':b0.friend?'#3bff8f':'#ff2e88',k=Math.min(b.w,b.h)*.18;X.strokeStyle=c;X.lineWidth=b0.friend?2:3;X.shadowColor=c;X.shadowBlur=10;X.beginPath();
     for(const[px,py,sx,sy]of[[b.x,b.y,1,1],[b.x+b.w,b.y,-1,1],[b.x,b.y+b.h,1,-1],[b.x+b.w,b.y+b.h,-1,-1]]){X.moveTo(px+sx*k,py);X.lineTo(px,py);X.lineTo(px,py+sy*k)}
     X.stroke();X.shadowBlur=0;
-    if(play){
-      // rakibin adı ve canı gerçek kişinin tepesinde
+    if(play&&p){
+      // oyuncunun adı ve canı gerçek kişinin tepesinde
       const ty=Math.max(70,b.y-14),pw=Math.min(120,b.w*.8),px=b.x+b.w/2-pw/2;
-      X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#fff';X.fillText(M.opName.toUpperCase()+(b0.peek?' · SİPERDE':''),b.x+b.w/2,ty-10);
-      X.fillStyle='#ffffff33';X.fillRect(px,ty-4,pw,6);X.fillStyle=M.opHp>2?'#3bff8f':'#ff3b5c';X.fillRect(px,ty-4,pw*M.opHp/MAXHP,6);
+      X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle=b0.friend?'#3bff8f':'#fff';X.fillText((b0.friend?'DOST · ':'')+p.name.toUpperCase()+(b0.peek?' · SİPERDE':''),b.x+b.w/2,ty-10);
+      if(!b0.friend){X.fillStyle='#ffffff33';X.fillRect(px,ty-4,pw,6);X.fillStyle=p.hp>2?'#3bff8f':'#ff3b5c';X.fillRect(px,ty-4,pw*p.hp/MAXHP,6)}
     }
   }
   if(M.mf>0){const g=X.createRadialGradient(W*.8,H*.85,0,W*.8,H*.85,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,190,90,'+M.mf*3+')');g.addColorStop(1,'rgba(255,150,50,0)');X.fillStyle=g;X.fillRect(0,0,W,H)}
   for(const p of SP){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;X.fillStyle=p.c;X.globalAlpha=Math.max(0,Math.min(1,p.life*4));X.fillRect(p.x-1.5,p.y-1.5,3,3)}X.globalAlpha=1;
   for(let i=SP.length-1;i>=0;i--)if(SP[i].life<=0)SP.splice(i,1);
-  const cc=tg?'#ff3b30':'#e8fbff',gp=10+(M.bloom||0)*14;X.strokeStyle='rgba(0,0,0,.5)';X.lineWidth=4;
+  const fr=!tg&&M.phase=='play'&&(underCross()||{}).friend,cc=tg?'#ff3b30':fr?'#3bff8f':'#e8fbff',gp=10+(M.bloom||0)*14;X.strokeStyle='rgba(0,0,0,.5)';X.lineWidth=4;
   for(const k of[0,1]){if(k){X.strokeStyle=cc;X.lineWidth=2}X.beginPath();X.moveTo(cx-gp-16,cy);X.lineTo(cx-gp,cy);X.moveTo(cx+gp,cy);X.lineTo(cx+gp+16,cy);X.moveTo(cx,cy-gp-16);X.lineTo(cx,cy-gp);X.moveTo(cx,cy+gp);X.lineTo(cx,cy+gp+16);X.stroke()}
   X.fillStyle=cc;X.fillRect(cx-1.5,cy-1.5,3,3);
-  if(M.civT>0){X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#ffd23b';X.fillText('SİVİL – vurma!',cx,cy+50)}
+  if(M.frT>0){X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#3bff8f';X.fillText('TAKIM ARKADAŞIN – vurma!',cx,cy+50)}
+  else if(M.civT>0){X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#ffd23b';X.fillText('SİVİL – vurma!',cx,cy+50)}
   if(M.phase=='scan'&&M.scan){const k=Math.min(1,M.scan.n/SCAN_N);X.strokeStyle='#22f0ff';X.lineWidth=4;X.beginPath();X.arc(cx,cy,34,-Math.PI/2,-Math.PI/2+k*6.283);X.stroke()}
   for(const m of M.marks){m.life-=dt;X.strokeStyle=(m.hs?'rgba(255,60,40,':'rgba(255,255,255,')+Math.max(0,m.life/.3)+')';X.lineWidth=3;X.beginPath();for(const[a,b2]of[[1,1],[1,-1],[-1,1],[-1,-1]]){X.moveTo(cx+a*8,cy+b2*8);X.lineTo(cx+a*18,cy+b2*18)}X.stroke()}
   M.marks=M.marks.filter(m=>m.life>0);
@@ -364,7 +487,7 @@ function draw(dt){
   if(M.phase=='play'&&!M.det)msgT<=0&&($$('lcMsg').innerHTML='<small>Kişi tanıma yok</small>');
 }
 
-// ---------- rakip tanıma: kıyafet renklerinden görünüm imzası ----------
+// ---------- oyuncu tanıma: kıyafet renklerinden görünüm imzası ----------
 const SCAN_N=10,SIGN=88,GC=document.createElement('canvas'),GX=GC.getContext('2d',{willReadFrequently:true});let GD=null,GS=1;
 function grab(vw,vh){GS=160/vw;GC.width=160;GC.height=Math.round(vh*GS);GX.drawImage(V,0,0,GC.width,GC.height);try{GD=GX.getImageData(0,0,GC.width,GC.height)}catch(e){GD=null}}
 function sigOf(b,vw,vh){
@@ -379,13 +502,16 @@ function sigOf(b,vw,vh){
   return h;
 }
 function bhat(a,b){let s1=0,s2=0;for(let i=0;i<44;i++){s1+=Math.sqrt(a[i]*b[i]);s2+=Math.sqrt(a[i+44]*b[i+44])}return s1*.7+s2*.3}
-function startScan(){audio();M.phase='scan';M.scan={n:0,acc:new Float32Array(SIGN),t:0,go:false};L.style.display='none';msg('RAKİBİNİ TARA',99,'Rakibini nişangâhın ortasına al ve TARA\'ya bas');$$('lcFire').textContent='TARA'}
+function startScan(id){if(!M.pl[id]||!canScan())return;audio();M.phase='scan';M.scan={id,n:0,acc:new Float32Array(SIGN),t:0,go:false};L.style.display='none';msg('TARA: '+pname(id).toUpperCase(),99,'Onu nişangâhın ortasına al ve TARA\'ya basılı tut');$$('lcFire').textContent='TARA'}
+function scanEnd(){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid';rosUi()}
+function setSig(id,sig){const p=M.pl[id];if(!p)return;p.sig=sig;if(M.host)roster();else{send({t:'sig',id,s:Array.from(sig,v=>Math.round(v*1e4)/1e4)});rosUi()}}
 function scanStep(){
   const sc=M.scan;if(!sc||!sc.go)return;const b=underCross();
   if(b&&b.sig&&b.sc>.5&&M.detT!==sc.t){sc.t=M.detT;for(let i=0;i<SIGN;i++)sc.acc[i]+=b.sig[i];sc.n++;beep(880+sc.n*40,880+sc.n*40,.04,'square',.04)}
-  if(sc.n>=SCAN_N){M.sig=sc.acc.map(v=>v/sc.n);M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid';beep(990,1480,.18,'triangle',.1);detStatus();send({t:'scn'})}
+  if(sc.n>=SCAN_N){const id=sc.id;beep(990,1480,.18,'triangle',.1);scanEnd();setSig(id,sc.acc.map(v=>v/sc.n))}
 }
-M._scanFrom=b=>{M.sig=b.sig;detStatus()};M._fx=()=>FX;
+// testler için: bir kutunun imzasını oyuncuya ata
+M._scanFrom=(b,id)=>{id=id||(others()[0]||{}).id;if(id&&b&&b.sig)setSig(id,b.sig)};M._fx=()=>FX;
 
 // ---------- sesler: gerçekçi tabanca ----------
 const FX={
@@ -425,7 +551,7 @@ const VO={v:null,say(t){try{if(!t||!window.speechSynthesis)return;const c=window
 const MUS={id:0,step:0,nt:0,on:false,lv:0,
   start(){const a=ACX();if(!a||this.on)return;this.on=true;this.step=0;this.nt=a.currentTime+.1;this.level();this.id=setInterval(()=>this.tick(),40)},
   stop(){this.on=false;clearInterval(this.id)},
-  level(){this.lv=Math.max(M.myK,M.opK)>=KILLS-1?2:Math.max(M.myK,M.opK)>=2?1:0},
+  level(){this.lv=Math.max(M.myK,M.opK)>=M.target-1?2:Math.max(M.myK,M.opK)>=2?1:0},
   tick(){const a=ACX();if(!a||!M.on||M.phase=='end'){this.stop();return}const c=window.NAV&&NAV.cfg(),mv=c?(c.mus??60)/100:.6;if(mv<=0)return;
     const spb=60/(this.lv==2?138:124)/4;
     while(this.nt<a.currentTime+.12){const s=this.step%16,w=this.nt-a.currentTime,v=.55*mv;
@@ -586,17 +712,19 @@ const fb=$$('lcFire');
 fb.addEventListener('pointerdown',e=>{e.preventDefault();try{fb.setPointerCapture(e.pointerId)}catch(x){}audio();if(M.phase=='scan'){if(M.scan)M.scan.go=true;return}M.holding=true;fire()});
 $$('lcRl').addEventListener('click',()=>{audio();reload()});
 for(const ev of['pointerup','pointercancel','lostpointercapture'])fb.addEventListener(ev,()=>{M.holding=false});
-$$('lcX').addEventListener('click',()=>{if(M.phase=='scan'){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid';return}if(M.phase=='play'||M.phase=='count'||M.phase=='drop'){if(confirm('Maçtan çıkılsın mı?'))exit()}else exit()});
+$$('lcX').addEventListener('click',()=>{if(M.phase=='scan'){scanEnd();return}if(M.phase=='play'||M.phase=='count'||M.phase=='drop'){if(confirm('Maçtan çıkılsın mı?'))exit()}else exit()});
 function open(code){
   M.on=true;window.LC_ON=true;root.classList.add('on');rs();
-  Object.assign(M,{phase:'lobby',conn:null,ready:false,opReady:false,boxes:[],myK:0,opK:0,opName:'RAKİP',sig:null,scan:null});$$('lcFire').textContent='ATEŞ';
-  lobby('menu',code);last=performance.now();requestAnimationFrame(loop);
+  Object.assign(M,{phase:'lobby',view:'',host:false,conn:null,conns:{},pl:{},ready:false,joined:false,denied:false,boxes:[],myK:0,opK:0,sc:{A:0,B:0},target:KILLS,scan:null,seen:{},feed:[]});$$('lcFire').textContent='ATEŞ';$$('lcFeed').innerHTML='';
+  lobby('menu',code);
+  // sayfayı yenileyen oyuncu aynı odaya kendiliğinden geri döner
+  let lr='';try{lr=localStorage.getItem('neonAvciRoom')||''}catch(e){}if(code&&lr==code&&savedName()){M.name=savedName();join(code)}last=performance.now();requestAnimationFrame(loop);
   const s=document.getElementById('start');if(s)s.style.display='none';
 }
 function exit(){
   MUS.stop();try{speechSynthesis.cancel()}catch(e){}
   send({t:'bye'});
-  const p=M.peer;M.peer=null;M.conn=null;setTimeout(()=>{try{p&&p.destroy()}catch(e){}},200);
+  const p=M.peer;M.peer=null;M.conn=null;M.conns={};M.pl={};M.joined=false;try{localStorage.removeItem('neonAvciRoom')}catch(e){}setTimeout(()=>{try{p&&p.destroy()}catch(e){}},200);
   camOff();M.on=false;window.LC_ON=false;root.classList.remove('on');M.phase='lobby';M.boxes=[];
   if(location.hash.startsWith('#oda='))history.replaceState(null,'',location.pathname+location.search);
   const s=document.getElementById('start');if(s)s.style.display='grid';
