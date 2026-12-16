@@ -418,7 +418,7 @@ function saveCfg(){try{localStorage.setItem('neonAvciSet',JSON.stringify(CFG))}c
 let S,AC=null,master=null,gyro=false,yaw0=null,cam=false,best=0,muted=false;
 try{best=+localStorage.getItem('neonAvciBest')||0;muted=localStorage.getItem('neonAvciMute')=='1'}catch(e){}
 
-function reset(mode,diff){S={mode:mode||'surv',diff:diff||0,bat:100,batW:0,mf:0,bo:0,js:0,ev:9,litR:0,flk:0,rev:null,amb:10,tv:0,av:0,lastYaw:0,botShots:[],botsLeft:0,botIntro:false,startT:performance.now(),dd:[],hm:0,hmK:false,crits:0,streak:0,lastKill:-9,comboT:0,slow:0,hb:0,wb:0,cleared:false,waveHurt:false,w:SV.own[SV.sel]?SV.sel:'lazer',charging:false,charge:0,beams:[],rk:[],rings:[],yaw:0,pitch:0,ty:0,tp:0,off:0,poff:0,score:0,combo:1,maxCombo:1,hp:maxHp(),en:100,wave:0,toSpawn:0,spawnT:0,gap:1.5,en_:[],parts:[],txt:[],beam:0,beamHit:false,t:0,over:false,paused:false,waveT:0,oc:0,shield:0,shake:0,shots:0,hits:0,kills:0,firing:false,fireT:0};nextWave()}
+function reset(mode,diff){S={mode:mode||'surv',diff:diff||0,bat:100,batW:0,mf:0,bo:0,js:0,ev:9,litR:0,flk:0,rev:null,amb:10,ten:0,calm:0,lastEv:[],bh:null,sil:null,cut:0,jv:'',lastJv:'',tv:0,av:0,lastYaw:0,botShots:[],botsLeft:0,botIntro:false,startT:performance.now(),dd:[],hm:0,hmK:false,crits:0,streak:0,lastKill:-9,comboT:0,slow:0,hb:0,wb:0,cleared:false,waveHurt:false,w:SV.own[SV.sel]?SV.sel:'lazer',charging:false,charge:0,beams:[],rk:[],rings:[],yaw:0,pitch:0,ty:0,tp:0,off:0,poff:0,score:0,combo:1,maxCombo:1,hp:maxHp(),en:100,wave:0,toSpawn:0,spawnT:0,gap:1.5,en_:[],parts:[],txt:[],beam:0,beamHit:false,t:0,over:false,paused:false,waveT:0,oc:0,shield:0,shake:0,shots:0,hits:0,kills:0,firing:false,fireT:0};nextWave()}
 function isBossWave(w){return w%5==0}
 
 function banner(t,s,red){const b=$('banner');b.innerHTML=t+(s?'<small>'+s+'</small>':'');b.className=red?'red':'';b.style.opacity=1;clearTimeout(banner.k);banner.k=setTimeout(()=>b.style.opacity=0,1800)}
@@ -1032,34 +1032,63 @@ function horrorStep(dt){
   S.bat=Math.max(0,S.bat-dt*(S.bo>0?0:1.15));
   const bo0=S.bo;S.mf=Math.max(0,S.mf-dt);S.bo=Math.max(0,S.bo-dt);S.js=Math.max(0,S.js-dt);S.flk=Math.max(0,S.flk-dt);
   // ışık geri geldiğinde tam karşında
-  if(bo0>0&&S.bo<=0&&S.rev){const e=S.rev;S.rev=null;if(S.en_.includes(e)&&e.st=='stalk'){e.yaw=S.yaw+rnd(-4,4);e.dist=rnd(2.7,3.2);toCharge(e,.55)}}
+  if(bo0>0&&S.bo<=0&&S.rev){const e=S.rev;S.rev=null;if(S.en_.includes(e)&&e.st=='stalk'){const r=Math.random();
+    // ışık gelince: bazen üstüne atılır, bazen sadece dikilip bakar, bazen hiçbir şey yoktur
+    if(r<.45){e.yaw=S.yaw+rnd(-4,4);e.dist=rnd(2.7,3.2);toCharge(e,.55)}else if(r<.8)toStare(e,rnd(4,5.2),rnd(1,1.7))}}
+  S.cut=Math.max(0,S.cut-dt);S.calm-=dt;
+  // gerilim yavaş birikir; yakındaki yaratık hızlandırır
+  {let n2=99;for(const e of S.en_)if(e.T.hz)n2=Math.min(n2,e.dist);S.ten=clamp(S.ten+dt*(S.calm>0?0:.014+(n2<6?.025:0)),0,1)}
+  // arkanda nefes: dönersen ya oradadır ya da hiçbir şey yoktur
+  if(S.bh){const b=S.bh;b.t-=dt;const turned=Math.abs(wrap(S.yaw-b.y0))>105;
+    if(turned||b.t<=0){S.bh=null;const c=S.en_.filter(e=>e.T.hz&&e.st=='stalk');const e=c.find(e=>e.type=='ghoul')||c[0];
+      if(b.real&&e){if(turned){e.yaw=S.yaw+rnd(-3,3);e.dist=1.3;toLunge(e)}else{e.yaw=b.y0+180+rnd(-15,15);e.dist=2.3}}
+      else if(turned){S.flk=.25;duck(2.5)}}}
+  // sessizlik: her şey susar, sadece kalbin
+  if(S.sil){S.sil.t-=dt;if(S.sil.t<=0){const k=S.sil.k;S.sil=null;const sd2=Math.random()<.5?-1:1;if(k==1)SND.knock(sd2*rnd(.5,1));else if(k==2){pv('whisper',{vol:1.6,pan:sd2*.95,rev:.15,lp:7000})}}}
   // hızlı dönünce dönüş yönünde pusu
   const dy=wrap(S.yaw-(S.pyaw??S.yaw));S.pyaw=S.yaw;S.tv=S.tv*.85+dy/Math.max(dt,.001)*.15;S.amb-=dt;
-  if(S.amb<=0&&Math.abs(S.tv)>70&&S.bo<=0&&S.js<=0){const c=S.en_.filter(e=>e.T.hz&&e.st=='stalk'&&Math.abs(wrap(e.yaw-S.yaw))>60);
+  if(S.amb<=0&&Math.abs(S.tv)>70&&S.bo<=0&&S.js<=0&&S.calm<=0){const c=S.en_.filter(e=>e.T.hz&&e.st=='stalk'&&Math.abs(wrap(e.yaw-S.yaw))>60);
     if(c.length){const e=c[Math.random()*c.length|0];e.st='ambush';e.stT=2.5;e.yaw=S.yaw+Math.sign(S.tv)*(hfov()+14);e.dist=rnd(2.6,3);S.amb=rnd(14,24)}}
-  S.ev-=dt;if(S.ev<=0){S.ev=rnd(7,15);scareEvent()}
+  S.ev-=dt;if(S.ev<=0&&!S.bh&&!S.sil&&S.js<=0){S.ev=S.calm>0?rnd(11,17):rnd(6,13)-S.ten*3;scareEvent()}
   let nd=99;for(const e of S.en_)if(e.T.hz)nd=Math.min(nd,e.dist);
   if(nd<8||S.hp<=2){S.hb-=dt;if(S.hb<=0){S.hb=Math.min(S.hp<=2?.6:9,clamp(.3+(nd-1.4)*.13,.32,1.2));SND.hbeat(nd)}}
   if(S.bat<=0&&!S.batW){S.batW=1;toast('Fenerin söndü! Pil bul.')}if(S.bat>0)S.batW=0;
 }
+// korku yönetmeni: aynı şeyi üst üste yapmaz, gerilime göre seçer
 function scareEvent(){
-  const r=Math.random(),side=Math.random()<.5?-1:1;
-  if(r<.16)SND.whisper(side);
-  else if(r<.27)SND.knock(side*rnd(.4,1));
-  else if(r<.37)SND.far(side*rnd(.3,.9));
-  else if(r<.47)SND.moan(side);
-  else if(r<.57)SND.steps(side);
-  else if(r<.64)SND.giggle(side);
-  else if(r<.72)SND.musicbox(side);
-  else if(S.bat>0){S.bo=rnd(.8,1.5);SND.flick();SND.dark();
-    if(Math.random()<.6){const c=S.en_.filter(e=>e.T.hz&&e.st=='stalk');if(c.length)S.rev=c[Math.random()*c.length|0]}
-    // ışık sönünce hepsi biraz yaklaşır
+  const side=Math.random()<.5?-1:1,T_=S.ten,st=S.en_.filter(e=>e.T.hz&&e.st=='stalk'),gh=st.filter(e=>e.type=='ghoul');
+  const W_={snd:3.2,blackout:S.bat>0?.8+T_*1.6:0,peek:S.bat>0&&gh.length?.4+T_*1.8:0,behind:st.length?T_*1.8:0,silence:.5+T_*1.2,fake:.25+T_*.6};
+  if(S.calm>0)for(const k in W_)if(k!='snd')W_[k]=0;
+  for(const k of S.lastEv)if(W_[k])W_[k]*=k=='snd'?.5:.05;
+  let tot=0;for(const k in W_)tot+=W_[k];let r=Math.random()*tot,ev='snd';for(const k in W_){r-=W_[k];if(r<=0){ev=k;break}}
+  S.lastEv.unshift(ev);S.lastEv.length=Math.min(S.lastEv.length,2);
+  if(ev=='snd'){const o=['whisper','knock','far','moan','steps','giggle','musicbox'].filter(k=>k!=S.lastSnd),k=o[Math.random()*o.length|0];S.lastSnd=k;
+    if(k=='knock')SND.knock(side*rnd(.4,1));else if(k=='far')SND.far(side*rnd(.3,.9));else SND[k](side)}
+  else if(ev=='blackout'){S.bo=rnd(.8,1.6);SND.flick();SND.dark();
+    if(Math.random()<.65&&st.length)S.rev=st[Math.random()*st.length|0];
     for(const e of S.en_)if(e.T.hz&&e.st=='stalk'&&e.dist>2.6)e.dist=Math.max(2.4,e.dist-rnd(1,2.2))}
+  else if(ev=='peek'){
+    // fenerin kenarında bir an belirir, ses yok, sonra yok olur
+    const e=gh[Math.random()*gh.length|0];e.st='peek';e.stT=rnd(.22,.45);e.spot=1;e.yaw=S.yaw+side*rnd(5,9);e.dist=rnd(4.2,5.2);e.mv=0;e.snap=1}
+  else if(ev=='behind'){
+    // tam ensende nefes ve fısıltı
+    pv('inhale',{vol:1.9,pan:0,rev:.04,rate:.85,lp:3500});pv('whisper',{vol:1.3,pan:side*.3,rev:.05,t:.9,lp:6000});duck(3.5);
+    S.bh={t:rnd(2.6,3.6),y0:S.yaw,real:Math.random()<.45+T_*.3}}
+  else if(ev=='silence'){const d=rnd(4,7);duck(d+.3);S.sil={t:d,k:Math.random()<.35?0:Math.random()<.5?1:2};S.ev+=d}
+  else if(ev=='fake'){SND.sting(null);S.flk=.3;S.shake=Math.max(S.shake,.25);vib([30,20,40])}
 }
+// dikilip bakar, ışık bir an söner ve yok olur
+function toStare(e,d,t){e.st='stare';e.stT=t;e.yaw=S.yaw+rnd(-5,5);e.dist=d;e.mv=0;e.spot=1;e.snap=1}
+function vanish(e){S.bo=Math.max(S.bo,rnd(.18,.32));SND.flick();e.st='stalk';e.yaw=S.yaw+180+rnd(-60,60);e.dist=rnd(8,10);e.spot=0;e.tp=0}
 const hfov=()=>Math.atan(W/2/F)/D;
 // aniden saldırı: kısa bir duraklama, çığlık, sonra üstüne koşar
 function toCharge(e,w){e.st='charge';e.stT=w+.15;e.spot=1;e.scr=0;duck(2.2);SND.sting(e);pv('inhale',{vol:1.4,pan:panOf(e)*.5,rate:1.2,rev:.1});S.flk=.35;S.shake=Math.max(S.shake,.35);vib([40,30,60])}
-function toLunge(e){e.st='lunge';e.jf=CFG.scare?1:0;e.stT=e.jf?.7:.35;if(e.jf){S.js=.7;S.shake=1;duck(3);SND.jump();vib([200,40,300,40,400])}else SND.ghoulHurt(e)}
+function toLunge(e){e.st='lunge';e.jf=CFG.scare?1:0;e.jd=0;S.ten=0;S.calm=rnd(9,15);S.bh=null;
+  if(!e.jf){e.stT=.35;SND.ghoulHurt(e);return}
+  // iki farklı saldırı, sıra tahmin edilemez
+  const v=S.lastJv&&Math.random()<.75?(S.lastJv=='grab'?'dark':'grab'):Math.random()<.55?'grab':'dark';S.lastJv=S.jv=v;
+  if(v=='grab'){e.stT=.7;S.js=.7;S.shake=1;duck(3.6);SND.jump();vib([200,40,300,40,400])}
+  else{e.jf=0;e.stT=.95;S.bo=Math.max(S.bo,.95);duck(3.8);SND.dark();pv('inhale',{vol:1.8,pan:0,rev:.03,rate:.8,lp:3000})}}
 function ghoulStep(e,dt){
   const cr=e.type=='crawler',rel=wrap(e.yaw-S.yaw),view=Math.abs(rel)<34&&Math.abs(e.pitch-S.pitch)<40,onScr=Math.abs(rel)<hfov()+2;
   const dark=S.bo>0||S.bat<=0,lit=view&&!dark&&S.litR>8&&sd(e)<S.litR*.85;
@@ -1069,9 +1098,14 @@ function ghoulStep(e,dt){
   e.litT=lit?e.litT+dt:Math.max(0,e.litT-dt);
   if(lit&&!e.spot){e.spot=1;SND.sting(e)}
   if(e.st=='lunge'){
-    if(e.stT<=0){e.st='stalk';e.jf=0;S.js=0;hurt(e);if(S.over)return;e.dist=rnd(9,11);e.yaw=S.yaw+180+rnd(-70,70);e.tp=0;e.spot=0}
+    if(S.jv=='dark'&&CFG.scare&&!e.jd&&e.stT<.3){e.jd=1;S.js=.3;S.shake=1;SND.jump();vib([250,40,400])}
+    if(e.stT<=0){e.st='stalk';e.jf=0;S.js=0;if(CFG.scare){S.cut=rnd(.4,.65);duck(S.cut+1.2)}hurt(e);if(S.over)return;e.dist=rnd(9,11);e.yaw=S.yaw+180+rnd(-70,70);e.tp=0;e.spot=0}
   }else if(e.st=='recoil'){
     e.dist=Math.min(12,e.dist+dt*2.2);e.mv=1;if(e.stT<=0)e.st='stalk';
+  }else if(e.st=='peek'){
+    e.mv=0;if(e.stT<=0)vanish(e);
+  }else if(e.st=='stare'){
+    e.mv=0;if(e.snapT<=0){e.snapT=rnd(.35,.8);e.snap=1}if(e.stT<=0)vanish(e);
   }else if(e.st=='ambush'){
     // dönüş yönünde, ekranın hemen dışında bekler
     e.mv=0;if(onScr&&!dark)toCharge(e,.4);else if(e.stT<=0)e.st='stalk';
@@ -1079,7 +1113,7 @@ function ghoulStep(e,dt){
     if(e.stT>0){e.mv=0;e.snap=1}else{if(!e.scr){e.scr=1;SND.screech(e);S.shake=Math.max(S.shake,.6);vib([120,40,120])}e.mv=1;e.dist-=dt*(cr?3.4:2.6)}
     if(e.dist<1.35)toLunge(e);
   }else{
-    if(onScr&&!dark&&e.dist<3.6)toCharge(e,cr?.2:.3);
+    if(onScr&&!dark&&e.dist<3.6){if(cr||S.calm>0||Math.random()<.68)toCharge(e,cr?.2:.3);else toStare(e,e.dist,rnd(.8,1.4))}
     else{
       // Solgun: sen bakarken (ve fenerin yanarken) kıpırdamaz
       const frozen=!cr&&view&&!dark;
@@ -1201,13 +1235,23 @@ function paintFace(W2,H2,open,bg){
 }
 let jsFace=null;
 function drawJS(){
-  if(S.js<=0||!CFG.scare)return;const x=hg,k=1-S.js/.7;
+  const x=hg;
+  // saldırıdan sonra kesme: kapkara, sessiz
+  if(S.cut>0){x.save();x.fillStyle='#000';x.fillRect(0,0,W,H);x.restore();return}
+  if(S.js<=0||!CFG.scare)return;const k=1-S.js/.7;
+  x.save();
+  if(S.jv=='dark'){
+    // karanlıkta, yüzünün dibinde iki göz
+    x.fillStyle='#000';x.fillRect(0,0,W,H);const s2=Math.min(W,H),cx=W/2+rnd(-14,14),cy=H*.42+rnd(-14,14);
+    for(const sx of[-1,1]){const gx=cx+sx*s2*.2,gr=x.createRadialGradient(gx,cy,0,gx,cy,s2*.12);gr.addColorStop(0,'rgba(255,240,220,.95)');gr.addColorStop(.2,'rgba(255,60,30,.7)');gr.addColorStop(1,'rgba(255,0,0,0)');x.fillStyle=gr;x.fillRect(gx-s2*.12,cy-s2*.12,s2*.24,s2*.24)}
+    x.restore();return}
+  if(B3){if(Math.random()<.3){x.fillStyle='rgba(150,0,0,'+rnd(.15,.4)+')';x.fillRect(0,0,W,H)}
+    const v=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.7);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.9)');x.fillStyle=v;x.fillRect(0,0,W,H);x.restore();return}
   if(!jsFace)jsFace=paintFace(600,860,1,1);
-  x.save();x.fillStyle='#000';x.fillRect(0,0,W,H);
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
   if(Math.random()<.07){x.restore();return}
   const sc=Math.max(W/600,H/860)*(1.02+k*.35),dw=600*sc,dh=860*sc,ox=(W-dw)/2+rnd(-10,10)*(1+k),oy=(H-dh)/2+rnd(-10,10)*(1+k)+dh*.04;
   x.drawImage(jsFace,ox,oy,dw,dh);
-  for(let i=0,n=Math.random()<.5?3:0;i<n;i++){const sy=Math.random()*860,sh=10+Math.random()*50,d=rnd(-40,40);x.drawImage(jsFace,0,sy,600,sh,ox+d,oy+sy*sc,dw,sh*sc)}
   x.fillStyle='rgba(150,0,0,'+Math.random()*.3+')';x.fillRect(0,0,W,H);
   x.restore();
 }
@@ -1532,7 +1576,7 @@ B3=(()=>{try{
     mergeAll(root);sc.add(root);return Rr;
   }
   function animG(Rr,e,dt){
-    const cr=Rr.crawl,st=e.st,lunge=st=='lunge',lit=e.litT>.05,rec=st=='recoil',ch=st=='charge',wind=ch&&e.stT>0,run=ch&&!wind,amb=st=='ambush';
+    const cr=Rr.crawl,st=e.st,lunge=st=='lunge',lit=e.litT>.05,rec=st=='recoil',ch=st=='charge',wind=ch&&e.stT>0,run=ch&&!wind,amb=st=='ambush'||st=='stare';
     Rr.mvs=(Rr.mvs||0)+((e.mv?1:0)-(Rr.mvs||0))*Math.min(1,dt*(run?14:7));const r=Rr.mvs;
     Rr.ph=(Rr.ph||0)+dt*(cr?10:4.6)*r*(rec?1.4:run?2.4:1);const ph=Rr.ph;
     const n=Math.floor(ph/Math.PI);if(n!=Rr.ls){Rr.ls=n;if(r>.5&&e.dist<9)(cr?SND.scuttle:SND.step)(e)}
