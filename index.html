@@ -1125,25 +1125,90 @@ function drawDark(){
     let ps;const k=F/e.dist;
     if(B3&&e.eyes)ps=e.eyes;else{const p=proj(e.yaw,e.pitch);if(!p)continue;const sp=k*(e.type=='crawler'?.035:.042),ey=p.y-k*e.eyeY;ps=[{x:p.x-sp,y:ey},{x:p.x+sp,y:ey}]}
     const sz=Math.max(1.4,k*.014);
-    for(const q of ps){const dd=Math.hypot(q.x-cx,q.y-cy),a=dd<R*.6?.12:.95,gr=x.createRadialGradient(q.x,q.y,0,q.x,q.y,sz*4);gr.addColorStop(0,'rgba(255,245,220,'+a+')');gr.addColorStop(.25,'rgba(255,80,50,'+a*.5+')');gr.addColorStop(1,'rgba(255,0,0,0)');x.fillStyle=gr;x.fillRect(q.x-sz*4,q.y-sz*4,sz*8,sz*8)}
+    for(const q of ps){const dd=Math.hypot(q.x-cx,q.y-cy),a=(dd<R*.6?.12:.95)*(B3?Math.min(1,Math.max(.25,(e.dist-2)/3)):1),gr=x.createRadialGradient(q.x,q.y,0,q.x,q.y,sz*4);gr.addColorStop(0,'rgba(255,245,220,'+a+')');gr.addColorStop(.25,'rgba(255,80,50,'+a*.5+')');gr.addColorStop(1,'rgba(255,0,0,0)');x.fillStyle=gr;x.fillRect(q.x-sz*4,q.y-sz*4,sz*8,sz*8)}
   }
   if(!grain)mkGrain();
   x.globalAlpha=.1+(S.js>0?.3:0);x.translate(-rnd(0,128),-rnd(0,128));x.fillStyle=grain;x.fillRect(0,0,W+128,H+128);
   x.restore();
 }
 // ani korkutma: 3D yoksa çizilmiş yüz, varsa kırmızı çakma
+// özgün korku yüzü: tamamen kodla boyanır (fotoğraf yok)
+function paintFace(W2,H2,open,bg){
+  // yarı çözünürlükte boya, büyütünce gölgeler yumuşar (fotoğraf hissi)
+  const w=W2>>1,h=H2>>1,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  const X=v=>v*w,Y=v=>v*h,R=Math.random;
+  const blob=(cx,cy,rx,ry,col,a,rot)=>{x.save();x.translate(X(cx),Y(cy));x.rotate(rot||0);x.scale(rx/ry,1);const g=x.createRadialGradient(0,0,0,0,0,ry*w);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));x.fillStyle=g;x.beginPath();x.arc(0,0,ry*w,0,6.29);x.fill();x.restore()};
+  const line=(pts,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw*w;x.lineCap='round';x.beginPath();x.moveTo(X(pts[0][0]),Y(pts[0][1]));for(let i=1;i<pts.length;i+=2)x.quadraticCurveTo(X(pts[i][0]),Y(pts[i][1]),X(pts[i+1][0]),Y(pts[i+1][1]));x.stroke()};
+  const fold=(pts,a)=>{line(pts,'rgba(25,20,18,'+a+')',.012);line(pts.map(([u,v])=>[u+.006,v-.006]),'rgba(255,250,240,'+a*.45+')',.006)};
+  const jaw=open?1:.3,chin=.88+.07*jaw,my=.725+.035*jaw,mh=.045+.095*jaw,mw=.15+.04*jaw;
+  const outline=()=>{x.beginPath();x.moveTo(X(.5),Y(.1));x.bezierCurveTo(X(.93),Y(.1),X(.97),Y(.44),X(.88),Y(.6));x.bezierCurveTo(X(.8),Y(.8),X(.66),Y(chin),X(.5),Y(chin));x.bezierCurveTo(X(.34),Y(chin),X(.2),Y(.8),X(.12),Y(.6));x.bezierCurveTo(X(.03),Y(.44),X(.07),Y(.1),X(.5),Y(.1));x.closePath()};
+  x.save();outline();
+  let g=x.createRadialGradient(X(.5),Y(.45),w*.05,X(.5),Y(.5),w*.62);g.addColorStop(0,'#e6e1d8');g.addColorStop(.45,'#c4beb3');g.addColorStop(.8,'#77726a');g.addColorStop(1,'#2a2724');x.fillStyle=g;x.fill();x.clip();
+  // şakaklar ve kenarlar
+  for(const s of[0,1]){const u=s?.93:.07;blob(u,.42,.12,.3,'rgba(15,12,10,A)',.75);blob(s?.74:.26,.62,.1,.08,'rgba(30,25,22,A)',.6);blob(s?.73:.27,.5,.1,.035,'rgba(255,250,240,A)',.35)}
+  blob(.5,.2,.26,.09,'rgba(255,252,245,A)',.35);
+  // alın kırışıkları
+  for(let i=0;i<4;i++){const y=.15+i*.035,d=(R()-.5)*.012;fold([[.27,y+.012],[.38,y-.01+d],[.5,y+.004],[.62,y-.01-d],[.73,y+.012]],.28)}
+  // kaş arası dikey çizgiler (çatık)
+  fold([[.47,.335],[.45,.29],[.462,.235]],.42);fold([[.53,.335],[.55,.29],[.538,.235]],.42);blob(.5,.3,.05,.05,'rgba(20,16,14,A)',.35);
+  // derin göz çukurları
+  for(const s of[0,1]){const u=s?.67:.33;blob(u,.39,.23,.16,'rgba(8,6,6,A)',.8);blob(u,.385,.16,.1,'rgba(0,0,0,A)',1);blob(u,.31,.15,.035,'rgba(10,8,8,A)',.6,s?-.3:.3);blob(u+(s?.02:-.02),.262,.14,.022,'rgba(255,250,242,A)',.4,s?-.3:.3)}
+  // gözler: siyah, etrafında soluk halka
+  for(const s of[0,1]){const u=s?.665:.335,ex=X(u),ey=Y(.39),rx=w*.07,ry=w*.045;
+    x.save();x.translate(ex,ey);x.rotate((s?-1:1)*.08);
+    x.fillStyle='#000';x.beginPath();x.ellipse(0,0,rx,ry,0,0,6.29);x.fill();
+    x.strokeStyle='rgba(210,205,195,.45)';x.lineWidth=w*.006;x.beginPath();x.ellipse(0,0,rx*.98,ry*.95,0,.15,Math.PI-.15);x.stroke();
+        x.strokeStyle='rgba(0,0,0,.95)';x.lineWidth=w*.012;x.beginPath();x.ellipse(0,0,rx*1.02,ry*1.02,0,Math.PI+.1,-.1);x.stroke();
+    x.restore();
+    // göz altı torbaları ve kaz ayakları
+    fold([[u-.08,.45],[u,.475],[u+.08,.45]],.5);fold([[u-.07,.48],[u,.51],[u+.07,.48]],.3);
+    const o=s?1:-1;for(let i=0;i<4;i++){const a=-.5+i*.33;fold([[u+o*.09,.39+a*.03],[u+o*.12,.39+a*.045],[u+o*.15,.39+a*.07]],.18)}}
+  // burun
+  for(let i=0;i<=10;i++){const t=i/10;blob(.5,.31+t*.25,.018+.03*t,.028,'rgba(255,252,245,A)',.32);for(const s2 of[-1,1])blob(.5+s2*(.035+.03*t),.31+t*.25,.012+.01*t,.03,'rgba(30,25,22,A)',.28)}
+  for(const s of[0,1]){blob(s?.575:.425,.585,.045,.035,'rgba(20,16,14,A)',.7);blob(s?.565:.435,.585,.035,.03,'rgba(240,235,225,A)',.45)}
+  blob(.5,.565,.085,.055,'rgba(250,247,240,A)',.8);blob(.5,.56,.03,.02,'rgba(255,255,255,A)',.6);
+  for(const s of[0,1]){x.fillStyle='#050404';x.beginPath();x.ellipse(X(s?.535:.465),Y(.605),w*.02,w*.012,(s?-1:1)*.4,0,6.29);x.fill()}
+  blob(.5,.64,.1,.025,'rgba(20,16,14,A)',.6);
+  // burundan ağız kenarına derin çizgiler
+  for(const s of[-1,1])fold([[.5+s*.08,.6],[.5+s*.16,.67],[.5+s*(mw+.03),my+.02]],.6);
+  // ağız: dev, simsiyah, içi kırmızımsı
+  const cx=X(.5),cy=Y(my),rx=X(mw),ry=Y(mh);
+  x.fillStyle='rgba(230,225,215,.25)';x.beginPath();x.ellipse(cx,cy,rx*1.08,ry*1.12,0,0,6.29);x.fill();
+  g=x.createRadialGradient(cx,cy+ry*.3,0,cx,cy,rx);g.addColorStop(0,'#000');g.addColorStop(.6,'#0a0303');g.addColorStop(1,'#2b0a08');x.fillStyle=g;
+  x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,6.29);x.fill();
+  x.strokeStyle='rgba(15,8,6,.95)';x.lineWidth=w*.014;x.stroke();
+  blob(.5,my+.02,mw*.7,mh*.6,'rgba(70,10,8,A)',.35);
+  const tooth=(px,top,wd,L,dn)=>{x.save();x.translate(px,top);x.rotate((R()-.5)*.25);x.translate(-px,-top);const gt=x.createLinearGradient(0,top,0,top+L*dn);gt.addColorStop(0,'#ebe3cf');gt.addColorStop(.6,'#c9bfa8');gt.addColorStop(1,'#7a7263');x.fillStyle=gt;x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=w*.004;
+    x.beginPath();x.moveTo(px-wd/2,top);x.quadraticCurveTo(px-wd*.45,top+L*.6*dn,px,top+L*dn);x.quadraticCurveTo(px+wd*.45,top+L*.6*dn,px+wd/2,top);x.closePath();x.fill();x.stroke();x.restore()};
+  const ey=u=>ry*Math.sqrt(Math.max(0,1-u*u));
+  for(let i=0,n=9;i<n;i++){const t=(i+.5)/n-.5,px=cx+t*2*rx*.82,top=cy-ey(t*2*.82)+w*.004,L=ry*(.75-Math.abs(t)*.7)*(.85+R()*.3);tooth(px,top-w*.01,rx*2*.82/n*.82,L+w*.01,1)}
+  for(let i=0,n=8;i<n;i++){const t=(i+.5)/n-.5,px=cx+t*2*rx*.7,bot=cy+ey(t*2*.7)-w*.004,L=ry*.3*(.8+R()*.4);tooth(px,bot+w*.008,rx*2*.7/n*.75,L+w*.008,-1)}
+  // çene gölgesi
+  blob(.5,chin-.02,.25,.05,'rgba(10,8,8,A)',.6);
+  for(let i=0;i<14;i++)blob(R()*.6+.2,R()*.6+.15,.012,.008,'rgba(40,30,28,A)',.35);
+  x.restore();
+  // yüzü saran karanlık başlık
+  x.save();outline();x.strokeStyle='rgba(4,4,4,.95)';x.lineWidth=w*.05;x.stroke();x.lineWidth=w*.1;x.strokeStyle='rgba(4,4,4,.5)';x.stroke();x.restore();if(bg){x.save();x.globalCompositeOperation='destination-over';g=x.createRadialGradient(X(.5),Y(.5),w*.3,X(.5),Y(.5),w*.62);g.addColorStop(0,'rgba(10,10,10,1)');g.addColorStop(1,'rgba(10,10,10,0)');x.fillStyle=g;x.fillRect(0,0,w,h);x.restore()}
+  const F2=document.createElement('canvas');F2.width=W2;F2.height=H2;const f=F2.getContext('2d');
+  if(bg){f.fillStyle='#000';f.fillRect(0,0,W2,H2)}
+  f.imageSmoothingQuality='high';f.drawImage(c,0,0,W2,H2);
+  // keskin deri dokusu sadece yüzün üstüne
+  f.globalCompositeOperation='source-atop';
+  for(let i=0;i<W2*H2/90;i++){const d=R()<.55;f.fillStyle=d?'rgba(25,20,18,'+R()*.16+')':'rgba(255,255,250,'+R()*.1+')';f.fillRect(R()*W2,R()*H2,R()*1.6+.6,R()*1.6+.6)}
+  f.globalCompositeOperation='source-over';
+  if(bg){const v=f.createRadialGradient(W2/2,H2/2,W2*.3,W2/2,H2/2,W2*.85);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.85)');f.fillStyle=v;f.fillRect(0,0,W2,H2)}
+  return F2;
+}
+let jsFace=null;
 function drawJS(){
   if(S.js<=0||!CFG.scare)return;const x=hg,k=1-S.js/.7;
-  x.save();
-  if(B3){x.fillStyle='rgba(140,0,0,'+Math.random()*.28+')';x.fillRect(0,0,W,H);x.restore();return}
-  const s=(.75+k*.6)*Math.min(W,H)*.5,rx=s*.62,ry=s*.9;
-  x.fillStyle='rgba(0,0,0,.9)';x.fillRect(0,0,W,H);x.translate(W/2+rnd(-8,8),H/2+rnd(-8,8));
-  let gr=x.createRadialGradient(0,-ry*.1,rx*.1,0,0,ry);gr.addColorStop(0,'#d8d0c0');gr.addColorStop(.6,'#8d8576');gr.addColorStop(1,'#1a1714');x.fillStyle=gr;x.beginPath();x.ellipse(0,0,rx,ry,0,0,6.28);x.fill();
-  for(const sx of[-1,1]){gr=x.createRadialGradient(sx*rx*.36,-ry*.15,0,sx*rx*.36,-ry*.15,rx*.3);gr.addColorStop(0,'#000');gr.addColorStop(.7,'#120a08');gr.addColorStop(1,'rgba(40,30,25,0)');x.fillStyle=gr;x.beginPath();x.ellipse(sx*rx*.36,-ry*.15,rx*.27,ry*.15,sx*.15,0,6.28);x.fill();
-    x.fillStyle='#fff3da';x.shadowColor='#ff3020';x.shadowBlur=20;x.beginPath();x.arc(sx*rx*.36,-ry*.14,rx*.03,0,6.28);x.fill();x.shadowBlur=0}
-  x.fillStyle='#120a08';for(const sx of[-1,1]){x.beginPath();x.ellipse(sx*rx*.05,ry*.1,rx*.03,ry*.04,0,0,6.28);x.fill()}
-  const my=ry*.48,mw=rx*.36,mh=ry*.3*(.6+k*.5);gr=x.createRadialGradient(0,my,0,0,my,mh);gr.addColorStop(0,'#000');gr.addColorStop(1,'#3a0707');x.fillStyle=gr;x.beginPath();x.ellipse(0,my,mw,mh,0,0,6.28);x.fill();
-  x.fillStyle='#d6cba8';for(let i=0;i<7;i++){const tx=-mw*.6+i*mw*.2;x.beginPath();x.moveTo(tx-mw*.08,my-mh*.85);x.lineTo(tx+mw*.08,my-mh*.85);x.lineTo(tx,my-mh*.45);x.fill();x.beginPath();x.moveTo(tx-mw*.07,my+mh*.85);x.lineTo(tx+mw*.07,my+mh*.85);x.lineTo(tx,my+mh*.5);x.fill()}
+  if(!jsFace)jsFace=paintFace(600,860,1,1);
+  x.save();x.fillStyle='#000';x.fillRect(0,0,W,H);
+  if(Math.random()<.07){x.restore();return}
+  const sc=Math.max(W/600,H/860)*(1.02+k*.35),dw=600*sc,dh=860*sc,ox=(W-dw)/2+rnd(-10,10)*(1+k),oy=(H-dh)/2+rnd(-10,10)*(1+k)+dh*.04;
+  x.drawImage(jsFace,ox,oy,dw,dh);
+  for(let i=0,n=Math.random()<.5?3:0;i<n;i++){const sy=Math.random()*860,sh=10+Math.random()*50,d=rnd(-40,40);x.drawImage(jsFace,0,sy,600,sh,ox+d,oy+sy*sc,dw,sh*sc)}
+  x.fillStyle='rgba(150,0,0,'+Math.random()*.3+')';x.fillRect(0,0,W,H);
   x.restore();
 }
 
@@ -1418,6 +1483,8 @@ B3=(()=>{try{
         const cat=a=>{const r=new Float32Array(a.reduce((n,x)=>n+x.length,0));let k=0;for(const x of a){r.set(x,k);k+=x.length}return r};
         const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(cat(pos),3));G.setAttribute('normal',new T.BufferAttribute(cat(nor),3));G.setAttribute('uv',new T.BufferAttribute(cat(uv),2));
         const M=new T.Mesh(G,mat);M.userData.mg=1;o.add(M)}}}
+  let faceTx=null;function faceT(){if(!faceTx)faceTx=[0,1].map(o=>{const t=new T.CanvasTexture(paintFace(256,360,o,0));t.encoding=T.sRGBEncoding;t.anisotropy=4;return t});return faceTx}
+  const faceG=()=>geo('gface',()=>{const g_=new T.PlaneGeometry(.2,.28,12,12),P=g_.attributes.position;for(let i=0;i<P.count;i++){const u=P.getX(i)/.1,v=P.getY(i)/.14;P.setZ(i,-u*u*.035-v*v*.015)}g_.computeVertexNormals();return g_});
   function makeG(crawl){
     const tx=skinT(),m={skin:new T.MeshStandardMaterial({color:crawl?0xb0a898:0xcfc6b4,map:tx,bumpMap:tx,bumpScale:.012,roughness:.62,metalness:0}),
       dark:new T.MeshStandardMaterial({color:0x060403,roughness:1}),
@@ -1425,7 +1492,9 @@ B3=(()=>{try{
       eye:new T.MeshStandardMaterial({color:0x000000,emissive:0xffeed0,emissiveIntensity:2.5}),
       gum:new T.MeshStandardMaterial({color:0x1e0303,roughness:.5}),
       teeth:new T.MeshStandardMaterial({color:0xc9bc96,roughness:.4}),
-      hair:new T.MeshStandardMaterial({color:0x0b0a09,roughness:.55})};
+      hair:new T.MeshStandardMaterial({color:0x0b0a09,roughness:.55}),
+      face:new T.MeshStandardMaterial({map:faceT()[0],emissiveMap:faceT()[0],emissive:0x4a4642,transparent:true,alphaTest:.02,roughness:.75}),
+      hood:new T.MeshStandardMaterial({color:0x070606,roughness:1,side:T.DoubleSide})};
     const root=grp(0,0,0),body=grp(0,1.02,0,root),Rr={root,body,m,g:1,crawl};root.rotation.order='YXZ';
     mesh(sph(.12),m.skin,0,0,0,body).scale.set(1.05,.55,.65);for(const s of[-1,1])mesh(sph(.03),m.rib,s*.1,.03,.04,body);
     const sp=Rr.spine=grp(0,.06,0,body);
@@ -1436,14 +1505,13 @@ B3=(()=>{try{
     const nk=grp(0,.5,.02,sp);mesh(cyl(.03,.042,.18),m.skin,0,.09,0,nk);for(let i=0;i<3;i++)mesh(sph(.016),m.rib,0,.03+i*.05,-.032,nk);
     const hd=Rr.head=grp(0,.19,.02,nk),hm=grp(0,.06,0,hd);hm.scale.setScalar(1.15);
     mesh(headG(),m.skin,0,0,0,hm);
-    for(const s of[-1,1])mesh(sph(.021),m.dark,s*.042,.02,.07,hm);
-    Rr.eyes=[-1,1].map(s=>{const o=mesh(sph(.0065),m.eye,s*.042,.02,.088,hm);o.userData.keep=1;return o});
-    for(const s of[-1,1])mesh(box(.006,.016,.01),m.dark,s*.008,-.03,.108,hm);
-    mesh(box(.062,.06,.05),m.gum,0,-.07,.07,hm);
-    for(let i=0;i<8;i++){const x=(i-3.5)*.0075;mesh(cone(.0035,.016+(i%3)*.004),m.teeth,x,-.06,.094-x*x*4,hm).rotation.x=Math.PI}
-    const jw=Rr.jaw=grp(0,-.075,.02,hm);mesh(jawG(),m.skin,0,-.025,.04,jw);
-    for(let i=0;i<8;i++){const x=(i-3.5)*.007;mesh(cone(.003,.014+(i%2)*.004),m.teeth,x,.006,.074-x*x*4,jw)}
-    if(!crawl){for(let i=0;i<44;i++){let th=rnd(-Math.PI,Math.PI);const front=Math.abs(th)<.9;if(Math.abs(th)<.28&&Math.random()<.7)th+=th<0?-.35:.35;
+    // boyalı yüz: kafanın önüne kavisli yüzey
+    const fc=mesh(faceG(),m.face,0,-.012,.122,hm);fc.userData.keep=1;fc.renderOrder=2;
+    Rr.eyes=[-1,1].map(s=>{const o=mesh(sph(.0065),m.eye,s*.033,.02,.115,hm);o.userData.keep=1;o.visible=false;return o});
+    Rr.jaw=grp(0,-.075,.02,hm);
+    // yüzü saran karanlık başlık
+    const hb=new T.Mesh(geo('ghood',()=>new T.SphereGeometry(.15,24,16,Math.PI/2+.87,Math.PI*2-1.74,0,2.0)),m.hood);hb.position.set(0,.02,-.005);hb.scale.set(.95,1.25,1);hb.userData.keep=1;hm.add(hb);
+    if(!crawl){for(let i=0;i<14;i++){let th=(Math.random()<.5?-1:1)*rnd(.95,1.6);const front=Math.abs(th)<.9;if(Math.abs(th)<.28&&Math.random()<.7)th+=th<0?-.35:.35;
       const L=Math.round((front?rnd(.18,.34):rnd(.28,.52))*100)/100,bx=Math.sin(th)*.088,bz=Math.cos(th)*.108,by=.1+rnd(0,.06);
       const h_=mesh(box(.004,L,.0025),m.hair,bx,by-L/2,bz+(front?.008:0),hm);h_.rotation.z=rnd(-.08,.08)-Math.sin(th)*.06;h_.rotation.x=Math.cos(th)*-.05}}
     Rr.sh=[];Rr.el=[];Rr.th=[];Rr.kn=[];
@@ -1495,6 +1563,7 @@ B3=(()=>{try{
       Rr.head.rotation.set((lunge||wind?-.5:-1.15)+Rr.hc[0]*.6,Rr.hc[1],Rr.hc[2]);
     }
     Rr.jaw.rotation.x=lunge?1.25:wind?1.1:run?.85:amb?.35:lit||rec?.5:.1+.07*Math.sin(S.t*2.3+e.ph);
+    const fo=Rr.jaw.rotation.x>.6;if(fo!==Rr.fo){Rr.fo=fo;Rr.m.face.map=Rr.m.face.emissiveMap=faceT()[fo?1:0];Rr.m.face.needsUpdate=true}
     Rr.m.eye.emissiveIntensity=e.blink>0?0:2.5;Rr.m.eye.emissive.setHex(lunge||ch?0xff3018:0xffeed0);
     Rr.m.skin.emissive.setHex(e.hitT>0?0x550000:0);
   }
