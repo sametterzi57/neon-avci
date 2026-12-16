@@ -33,6 +33,7 @@ const css=`
 .lcp.off{opacity:.45}
 .lcTab{width:100%;border-collapse:collapse;margin:8px 0;font:700 13px "Chakra Petch",sans-serif;color:#e8fbff}
 .lcTab th{font:900 10px Orbitron,sans-serif;color:#9fb3c8;padding:4px}.lcTab td{padding:5px 4px;border-top:1px solid #ffffff14;text-align:center}.lcTab td:first-child,.lcTab th:first-child{text-align:left}
+#lcErr{position:absolute;left:8px;right:8px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px);font:600 11px/1.3 "Chakra Petch",sans-serif;color:#ff8a9a;text-shadow:0 1px 3px #000;pointer-events:none;text-align:left}
 #lcMsg{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 clamp(26px,8vw,46px)/1.1 Orbitron,sans-serif;color:#22f0ff;text-shadow:0 0 18px #22f0ff;pointer-events:none;padding:0 16px}
 #lcMsg small{display:block;font:700 15px "Chakra Petch",sans-serif;color:#e8fbff;margin-top:8px;text-shadow:0 1px 4px #000}
 #lcFire{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;border:2px solid #ff2e88;background:#ff2e8833;color:#fff;font:900 16px Orbitron,sans-serif;box-shadow:0 0 26px #ff2e8888}
@@ -63,13 +64,13 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 const root=document.createElement('div');root.id='lc';
 root.innerHTML=`<video id="lcv" playsinline muted autoplay></video><canvas id="lcc"></canvas>
 <div id="lcTop"><span id="lcMe">MAVİ</span><span id="lcSc">0 - 0</span><span id="lcOp">KIRMIZI</span></div><div id="lcGoal"></div><div id="lcFeed"></div>
-<div id="lcSt"></div><div id="lcMsg"></div>
+<div id="lcSt"></div><div id="lcErr"></div><div id="lcMsg"></div>
 <canvas id="lcg"></canvas><div id="lcHp"></div><div id="lcAm"></div>
 <button id="lcFire" aria-label="Ateş et">ATEŞ</button><button id="lcRl" aria-label="Şarjör değiştir">DOLDUR</button><button id="lcX" aria-label="Çık">✕</button>
 <div id="lcL"></div>`;
 document.body.appendChild(root);
 const $$=id=>document.getElementById(id);
-const V=$$('lcv'),C=$$('lcc'),X=C.getContext('2d'),L=$$('lcL');
+const V=$$('lcv');V.addEventListener('pause',()=>{if(M.on&&M.stream)V.play().catch(()=>{})});const C=$$('lcc'),X=C.getContext('2d'),L=$$('lcL');
 let W=0,H=0;
 function rs(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;C.width=W*r;C.height=H*r;X.setTransform(r,0,0,r,0,0)}
 addEventListener('resize',rs);
@@ -102,7 +103,9 @@ function loadDetector(){
     const opt=(u,d)=>({baseOptions:{modelAssetPath:u,delegate:d},runningMode:'VIDEO',scoreThreshold:.3,maxResults:5,categoryAllowlist:['person']});
     // önce kendi sunucumuzdaki model, yoksa Google'ın resmi adresi
     const urls=[base+'efficientdet_lite0.tflite','https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'];let err;
-    for(const u of urls){for(const d of['GPU','CPU']){try{M.det=await mp.ObjectDetector.createFromOptions(fs,opt(u,d));return M.det}catch(e){err=e}}}
+    // iPhone/iPad'de ekran kartını silahın 3D çizimine bırak: tanıma işlemcide çalışsın (donmaları önler)
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);M.ios=ios;
+    for(const u of urls){for(const d of(ios?['CPU']:['GPU','CPU'])){try{M.det=await mp.ObjectDetector.createFromOptions(fs,opt(u,d));return M.det}catch(e){err=e}}}
     throw err;
     return M.det})().catch(e=>{detP=null;M.detErr=e.message||String(e);throw e}));
 }
@@ -398,7 +401,8 @@ let last=0,pingT=0;
 function loop(now){
   if(!M.on)return;requestAnimationFrame(loop);
   const dt=Math.min(.1,(now-last)/1000||0);last=now;M.t+=dt;
-  detect(now);soloStep(dt);
+  safe(detect,now,'tanıma');safe(soloStep,dt,'antrenman');camWatch(now);
+  try{
   if(M.phase=='count'){M.cd=(M.cdEnd-now)/1000;const n=Math.ceil(M.cd);if(n!=M.cdn&&n>0){M.cdn=n;msg(String(n),.9,n==3?(M.solo?'Telefonu çevirerek hologramları bul':tn(myTeam())+' TAKIMDASIN'):'');FX.tick();VO.say(['','Bir','İki','Üç'][n]||'')}if(M.cd<=0){M.phase='play';M.cdn=0;msg('SAVAŞ!',1);FX.go();VO.say('Savaş!');MUS.start()}}
   if(M.phase=='play'){
     M.fireT=Math.max(0,M.fireT-dt);if(M.rl>0){M.rl-=dt;if(M.rl<=0){M.rl=0;M.ammo=MAG;amUi()}}if(M.holding)fire();
@@ -423,10 +427,26 @@ function loop(now){
   if(M.feed.length){let ch=false;for(const e of M.feed){e.life-=dt;if(e.life<=0)ch=true}if(ch){M.feed=M.feed.filter(e=>e.life>0);feedUi()}}
   $$('lcFire').classList.toggle('no',M.phase!='play'||M.dead>0||M.tooClose||M.rl>0);M.civT=Math.max(0,(M.civT||0)-dt);M.frT=Math.max(0,(M.frT||0)-dt);M.bloom=Math.max(0,(M.bloom||0)-dt*5);M.mf=Math.max(0,(M.mf||0)-dt);
   if(M.phase=='scan')scanStep(now);
-  GUN.render(dt);
+  }catch(e){oops(e,'oyun')}
+  if(!M.gunOff)try{GUN.render(dt)}catch(e){M.gunOff=true;$$('lcg').style.display='none';oops(e,'silah')}
+  try{
   if(M.phase=='play'&&M.solo)status((ORI.ok?'':'Ekranı sürükleyerek etrafa bak')+(M.fps?(ORI.ok?'':' · ')+'tanıma '+M.fps+' fps':''));
   else if(M.phase=='play')status(M.host?Object.values(M.pl).filter(p=>p.on!==false).length+' oyuncu bağlı'+(M.fps?' · tanıma '+M.fps+' fps':''):M.ping?'Gecikme '+M.ping+' ms'+(M.fps?' · tanıma '+M.fps+' fps':''):'');
-  draw(dt);
+  }catch(e){oops(e,'durum')}
+  safe(draw,dt,'çizim');
+}
+// Bir parça hata verirse oyunun geri kalanı çalışmaya devam eder; hata ekranın altında kısaca yazılır
+function safe(f,a,w){try{f(a)}catch(e){oops(e,w)}}
+function oops(e,w){const t=w+': '+(e&&e.message||e);if(M.errTxt!==t){M.errTxt=t;M.errN=0;try{console.error(e)}catch(x){}}M.errN++;const el=$$('lcErr');if(el)el.textContent='Hata ('+M.errTxt+')'+(M.errN>1?' ×'+M.errN:'')}
+// Kamera görüntüsü takılırsa (iPhone'da ses başlayınca olabiliyor) önce oynatmayı sürdür, olmazsa kamerayı yeniden aç
+let vwT=0,vwLast=-1,vwStall=0,vwBusy=false;
+function camWatch(now){
+  if(!M.stream||vwBusy||now-vwT<500)return;const el=now-vwT;vwT=now;
+  const live=M.stream.getVideoTracks().some(t=>t.readyState=='live');
+  if(V.currentTime!==vwLast&&live&&!V.paused){vwLast=V.currentTime;vwStall=0;return}
+  vwStall+=Math.min(el,1000);
+  if(vwStall>=700&&vwStall<3000){V.play().catch(()=>{})}
+  else if(vwStall>=3000){vwBusy=true;vwStall=0;camOff();camOn().then(ok=>{vwBusy=false;if(!ok)status('Kamera yeniden açılamadı')})}
 }
 let dn=0,dc=0,dcT=0;
 function detect(now){
@@ -674,6 +694,7 @@ const GUN=(()=>{
     const g=new T.ExtrudeGeometry(s,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4});g.translate(0,0,-depth/2);g.rotateY(Math.PI/2);g.computeVertexNormals();return g}
   function init(){
     try{rd=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true})}catch(e){rd=null;return}
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();M.gunOff=true;cv.style.display='none'});
     rd.setPixelRatio(Math.min(devicePixelRatio||1,1.5));rd.outputEncoding=T.sRGBEncoding;rd.setClearColor(0,0);rd.physicallyCorrectLights=false;
     sc=new T.Scene();cam=new T.PerspectiveCamera(50,1,.01,10);
     // stüdyo ortamı: metal yansımaları için
