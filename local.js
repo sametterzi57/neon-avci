@@ -74,8 +74,11 @@ function loadDetector(){
     const base=new URL('lib/mp/',location.href).href;
     const mp=await import(base+'vision_bundle.mjs');
     const fs=await mp.FilesetResolver.forVisionTasks(base.replace(/\/$/,''));
-    const opt=d=>({baseOptions:{modelAssetPath:base+'efficientdet_lite0.tflite',delegate:d},runningMode:'VIDEO',scoreThreshold:.4,maxResults:4,categoryAllowlist:['person']});
-    try{M.det=await mp.ObjectDetector.createFromOptions(fs,opt('GPU'))}catch(e){M.det=await mp.ObjectDetector.createFromOptions(fs,opt('CPU'))}
+    const opt=(u,d)=>({baseOptions:{modelAssetPath:u,delegate:d},runningMode:'VIDEO',scoreThreshold:.4,maxResults:4,categoryAllowlist:['person']});
+    // önce kendi sunucumuzdaki model, yoksa Google'ın resmi adresi
+    const urls=[base+'efficientdet_lite0.tflite','https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'];let err;
+    for(const u of urls){for(const d of['GPU','CPU']){try{M.det=await mp.ObjectDetector.createFromOptions(fs,opt(u,d));return M.det}catch(e){err=e}}}
+    throw err;
     return M.det})().catch(e=>{detP=null;M.detErr=e.message||String(e);throw e}));
 }
 async function camOn(){
