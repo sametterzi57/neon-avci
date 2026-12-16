@@ -478,7 +478,7 @@ function initAudio(){
     const len=AC.sampleRate*1.8|0,ir=AC.createBuffer(2,len,AC.sampleRate);
     for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
     rvb=AC.createConvolver();rvb.buffer=ir;const wet=AC.createGain();wet.gain.value=.35;rvb.connect(wet).connect(master);
-    initHum();
+    initHum();initTens();
   }catch(e){AC=null}
 }
 // ses çıkışı: stereo konum + yankı payı
@@ -491,6 +491,36 @@ function nz(dur,vol,o={}){if(!AC)return;if(!noiseBuf){const n=AC.sampleRate*2;no
   f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f||1800,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+dur);
   s_.buffer=noiseBuf;gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.001,t+dur);
   s_.connect(f).connect(gn).connect(o.bus||out(o.pan,o.rev));s_.start(t,Math.random());s_.stop(t+dur)}
+function nbuf(){if(!noiseBuf){const n=AC.sampleRate*2;noiseBuf=AC.createBuffer(1,n,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}return noiseBuf}
+let shp=null;
+function shaper(){if(!shp){const n=1024;shp=new Float32Array(n);for(let i=0;i<n;i++)shp[i]=Math.tanh((i/(n-1)*2-1)*4)}return shp}
+// sentez ses: titreşimli, formantlı, istenirse bozulmuş (çığlık, hırıltı, kıkırtı)
+function voice(o){
+  if(!AC)return;const t=AC.currentTime+(o.t||0),d=o.dur,vol=Math.max(.0002,o.vol);
+  const env=AC.createGain();env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(vol,t+(o.a||.02));env.gain.setValueAtTime(vol,t+d*.6);env.gain.exponentialRampToValueAtTime(.0005,t+d);
+  const dst=out(o.pan||0,o.rev||.3);let node=env;
+  if(o.dist){const ws=AC.createWaveShaper();ws.curve=shaper();const post=AC.createGain();post.gain.value=.5;env.connect(ws).connect(post);node=post}
+  const forms=o.form||[900,1500,2600];
+  for(const ff of forms){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=ff;bp.Q.value=o.q||6;node.connect(bp);bp.connect(dst)}
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=o.vibF||6;lg.gain.value=o.vib||0;lfo.connect(lg);lfo.start(t);lfo.stop(t+d+.05);
+  const n=o.n||3;for(let i=0;i<n;i++){const os=AC.createOscillator();os.type=o.type||'sawtooth';os.frequency.setValueAtTime(o.f,t);os.frequency.exponentialRampToValueAtTime(o.f2||o.f,t+d);os.detune.value=(i-n/2)*(o.det||25)+rnd(-10,10);lg.connect(os.frequency);os.connect(env);os.start(t);os.stop(t+d+.05)}
+  if(o.nz)nz(d,o.nz,{type:'bandpass',f:forms[1]||1500,pan:o.pan,rev:o.rev,t0:t});
+}
+// nefes: yumuşak giriş-çıkışlı, iki formantlı gürültü
+function breathN(dur,v,f,pan,t,rev){const s_=AC.createBufferSource(),b1=AC.createBiquadFilter(),b2=AC.createBiquadFilter(),gn=AC.createGain();s_.buffer=nbuf();
+  b1.type='bandpass';b1.frequency.value=f;b1.Q.value=1.2;b2.type='bandpass';b2.frequency.value=f*2.4;b2.Q.value=2;
+  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(v,t+dur*.4);gn.gain.linearRampToValueAtTime(0,t+dur);
+  s_.connect(b1).connect(gn);s_.connect(b2).connect(gn);gn.connect(out(pan,rev));s_.start(t,Math.random());s_.stop(t+dur+.02)}
+// fısıltı hecesi
+function syl(t,d,v,f,pan){const s_=AC.createBufferSource(),bp=AC.createBiquadFilter(),gn=AC.createGain();s_.buffer=nbuf();
+  bp.type='bandpass';bp.frequency.setValueAtTime(f,t);bp.frequency.linearRampToValueAtTime(f*rnd(.8,1.2),t+d);bp.Q.value=f>4000?1.5:4;
+  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(v,t+d*.3);gn.gain.linearRampToValueAtTime(0,t+d);
+  s_.connect(bp).connect(gn).connect(out(pan,.7));s_.start(t,Math.random());s_.stop(t+d+.02)}
+// yakınlık gerilimi: yaratık yaklaştıkça yükselen tiz vınlama ve alt gürleme
+let tens=null;
+function initTens(){const a=AC.createOscillator(),b=AC.createOscillator(),c=AC.createOscillator(),lp=AC.createBiquadFilter(),g1=AC.createGain(),g2=AC.createGain();
+  a.type=b.type='sine';a.frequency.value=1760;b.frequency.value=1813;c.type='sawtooth';c.frequency.value=41;lp.type='lowpass';lp.frequency.value=140;g1.gain.value=0;g2.gain.value=0;
+  a.connect(g1);b.connect(g1);c.connect(lp).connect(g2);g1.connect(sfx);g2.connect(sfx);a.start();b.start();c.start();tens={g1,g2,a,b}}
 const panOf=e=>e&&S?clamp(Math.sin(wrap(e.yaw-S.yaw)*D)*1.2,-1,1):0;
 const PENTA=[0,2,4,7,9,12,14,16];
 const SND={
@@ -524,20 +554,36 @@ const SND={
   burst(e){const p=panOf(e);tone(2400,200,.11,'sawtooth',.1,0,p,.3);nz(.08,.22,{type:'highpass',f:2200,pan:p,rev:.2})},
   dodged(){nz(.35,.2,{type:'bandpass',f:600,f2:3000,rev:.2});tone(1200,1800,.12,'triangle',.06,.05)},
   stun(e){const p=panOf(e);tone(900,300,.25,'square',.08,0,p,.2);tone(1350,450,.25,'square',.05,.04,p)},
-  gun(){nz(.05,.9,{type:'highpass',f:1500});nz(.45,.75,{f:2800,f2:250,rev:.7});tone(150,38,.22,'sine',.7);tone(90,30,.35,'triangle',.25,0,0,.5)},
-  breath(e){if(!AC)return;const p=panOf(e),fr=(Math.cos(wrap(e.yaw-S.yaw)*D)+1)/2,v=Math.min(.5,3/(e.dist*e.dist))*(.55+.45*fr),f=e.type=='crawler'?900:550,t=AC.currentTime;
-    nz(.9,v,{type:'bandpass',f:f,f2:f*.55,pan:p,rev:.35});nz(.7,v*.7,{type:'bandpass',f:f*.6,f2:f*1.2,pan:p,rev:.3,t0:t+1.05});tone(e.type=='crawler'?120:65,50,.9,'sawtooth',v*.12,0,p,.3)},
-  crack(e){if(!AC)return;const p=panOf(e),t=AC.currentTime,v=Math.min(.6,4/(e.dist*e.dist));for(let i=0;i<4;i++)nz(.025,v,{type:'highpass',f:1200+i*400,pan:p,t0:t+i*rnd(.025,.05)})},
-  ghoulHurt(e){const p=panOf(e);tone(820,520,.32,'sawtooth',.07,0,p,.5);tone(1230,760,.3,'sawtooth',.04,.01,p,.5);nz(.25,.22,{type:'bandpass',f:1600,pan:p,rev:.4})},
-  ghoulDie(e){const p=panOf(e);tone(1050,140,1.2,'sawtooth',.1,0,p,.8);tone(1580,200,1.1,'square',.035,.02,p,.8);nz(1.1,.35,{type:'bandpass',f:2200,f2:250,pan:p,rev:.7});tone(70,30,.5,'sine',.4,0,p)},
-  jump(){tone(1500,620,.75,'sawtooth',.28,0,0,.5);tone(2100,880,.75,'square',.12,0,0,.4);tone(740,300,.8,'sawtooth',.22,0,0,.4);nz(.9,1,{type:'bandpass',f:2600,f2:800,rev:.4});tone(55,28,.7,'sine',.8);nz(.12,.9,{f:400})},
-  hiss(e){nz(.7,.4,{type:'highpass',f:3200,pan:panOf(e),rev:.3})},
-  whisper(s){if(!AC)return;const t=AC.currentTime;for(let i=0;i<12;i++)nz(rnd(.05,.16),rnd(.06,.14),{type:'bandpass',f:rnd(2200,6500),pan:s*rnd(.6,1),rev:.6,t0:t+i*.11+rnd(0,.05)})},
-  knock(p){if(!AC)return;const t=AC.currentTime;for(let i=0;i<3;i++){tone(120,70,.1,'sine',.45,i*.3,p,1.2);nz(.05,.3,{f:700,pan:p,rev:1.2,t0:t+i*.3})}},
-  far(p){tone(950,520,1.6,'sawtooth',.018,0,p,2.5);tone(1420,760,1.5,'triangle',.02,.05,p,2.5)},
-  steps(s){if(!AC)return;const t=AC.currentTime;for(let i=0;i<4;i++){nz(.09,.22,{f:330,pan:s*.85,rev:.5,t0:t+i*.5});tone(75,45,.08,'sine',.25,i*.5,s*.85,.4)}},
-  flick(){tone(2600,2400,.015,'square',.07);tone(2200,2000,.015,'square',.06,.09)},
-  toll(){[1,2.76,5.4].forEach((r,i)=>tone(98*r,97*r,3.6,'sine',.16/(i+1),0,0,1.2))},
+  gun(){nz(.04,1,{type:'highpass',f:1800});nz(.5,.8,{f:3000,f2:200,rev:.9});tone(160,35,.25,'sine',.8);tone(95,28,.4,'triangle',.3,0,0,.7);
+    // ormandan geri dönen yankı
+    if(AC){const t=AC.currentTime;nz(.6,.12,{f:900,f2:150,rev:1.5,t0:t+.35,pan:-.6});nz(.6,.08,{f:700,f2:120,rev:1.5,t0:t+.6,pan:.6})}},
+  breath(e){if(!AC)return;const p=panOf(e),fr=(Math.cos(wrap(e.yaw-S.yaw)*D)+1)/2,v=Math.min(.8,5/(e.dist*e.dist))*(.5+.5*fr),cr=e.type=='crawler',t=AC.currentTime;
+    breathN(cr?.5:1.1,v,cr?1100:650,p,t,.35);breathN(cr?.4:.9,v*.6,cr?1400:900,p,t+(cr?.55:1.25),.3);
+    voice({f:cr?95:58,f2:cr?80:48,dur:cr?.5:1.1,vol:v*.5,vib:cr?20:9,vibF:cr?38:27,n:2,det:30,form:cr?[500,1300]:[320,750],q:3,dist:1,pan:p,rev:.35,a:.25})},
+  crack(e){if(!AC)return;const p=panOf(e),t=AC.currentTime,v=Math.min(1,9/(e.dist*e.dist));for(let i=0;i<6;i++)nz(.018,v*rnd(.6,1),{type:'bandpass',f:rnd(1500,4000),pan:p,t0:t+i*rnd(.012,.04),rev:.2});tone(180,60,.06,'square',v*.15,0,p)},
+  ghoulHurt(e){voice({f:430,f2:310,dur:.5,vol:.32,vib:35,vibF:13,n:3,det:35,form:[700,1150,2500],q:5,dist:1,pan:panOf(e),rev:.45})},
+  ghoulDie(e){const p=panOf(e);voice({f:760,f2:110,dur:1.7,vol:.4,vib:50,vibF:9,n:4,det:45,form:[800,1250,2700],q:4,dist:1,pan:p,rev:.8,nz:.15});
+    if(AC){const t=AC.currentTime;for(let i=0;i<8;i++)nz(.06,.25,{type:'bandpass',f:rnd(250,600),pan:p,t0:t+1+i*rnd(.06,.11)})}tone(60,28,.6,'sine',.5,0,p)},
+  jump(){voice({f:980,f2:560,dur:1.15,vol:.6,vib:70,vibF:11,n:4,det:45,form:[850,1300,2900],q:4,dist:1,rev:.45,nz:.5,a:.005});
+    voice({f:1900,f2:1200,dur:.9,vol:.35,vib:120,vibF:17,n:3,det:60,form:[1900,3200],q:5,dist:1,rev:.4,a:.005});
+    for(const f of[311,330,349,370,415])tone(f*2,f*1.96,1.3,'sawtooth',.04,0,0,1);
+    tone(48,24,.9,'sine',1);nz(.3,1,{f:350,rev:.3});nz(.06,1,{type:'highpass',f:2500})},
+  sting(e){const p=e?panOf(e)*.5:0;for(const f of[466,494,523,554])tone(f,f*1.01,1.6,'sawtooth',.035,0,p,1.4);for(const f of[1245,1319])tone(f,f,1.4,'triangle',.03,.02,p,1.6);tone(55,30,1.2,'sine',.6,0,0,.6);nz(.5,.35,{f:200,f2:60,rev:.6})},
+  hiss(e){const p=panOf(e);nz(.8,.5,{type:'highpass',f:3000,pan:p,rev:.3});voice({f:180,f2:140,dur:.7,vol:.15,vib:25,vibF:35,n:2,form:[2500,4000],q:2,dist:1,pan:p})},
+  scuttle(e){if(!AC)return;const p=panOf(e),t=AC.currentTime,v=Math.min(.35,2.5/(e.dist*e.dist));for(let i=0;i<4;i++)nz(.012,v,{type:'bandpass',f:rnd(2500,5000),pan:p,t0:t+i*rnd(.02,.05)})},
+  whisper(s){if(!AC)return;const t=AC.currentTime,n=rnd(8,14)|0,from=s,to=-s*rnd(.2,1);let tt=t;
+    // fısıltı kulağının etrafında dolaşır
+    for(let i=0;i<n;i++){const d=rnd(.08,.22);syl(tt,d,rnd(.08,.16),Math.random()<.35?rnd(4500,7000):rnd(900,2200),from+(to-from)*i/n);tt+=d+rnd(.01,.08)}},
+  giggle(s){const p=s*rnd(.5,1);for(let i=0;i<5;i++)voice({f:620-i*25,f2:560-i*25,dur:.13,vol:.05,vib:15,vibF:8,n:2,det:12,type:'triangle',form:[700,1900,3000],q:5,pan:p,rev:1.8,t:i*.17,a:.01})},
+  musicbox(s){const p=s*rnd(.4,.9),mel=[12,15,19,17,15,12,11,12,7,8,11,12];let tt=0;
+    mel.forEach((n,i)=>{const f=523*2**(n/12)*(1-i*.004);tone(f,f*.995,1.2,'triangle',.035,tt,p,2);tone(f*2.01,f*2,.6,'sine',.012,tt,p,2);tt+=.32+i*.035})},
+  knock(p){if(!AC)return;const t=AC.currentTime;for(let i=0;i<3;i++){const tt=i*.3-(i==2?.08:0);tone(110,65,.12,'sine',.55,tt,p,1.3);nz(.04,.45,{type:'bandpass',f:900,pan:p,rev:1.3,t0:t+tt})}},
+  far(p){voice({f:880,f2:430,dur:2,vol:.03,vib:40,vibF:7,n:3,det:30,form:[800,1250,2700],q:5,pan:p,rev:3.5,a:.15})},
+  steps(s){if(!AC)return;const t=AC.currentTime;for(let i=0;i<5;i++){const tt=t+i*.62;nz(.12,.28,{f:260,pan:s*.85,rev:.6,t0:tt});tone(70,40,.1,'sine',.3,i*.62,s*.85,.5);nz(.35,.06,{type:'bandpass',f:1200,f2:600,pan:s*.85,rev:.4,t0:tt+.1})}},
+  flick(){tone(2600,2400,.015,'square',.07);tone(2200,2000,.015,'square',.06,.09);nz(.3,.15,{type:'highpass',f:6000})},
+  dark(){tone(70,35,1.4,'sine',.5,0,0,.8);nz(1.2,.25,{type:'bandpass',f:200,f2:900,rev:.9})},
+  hbeat(n){if(!AC)return;const v=clamp(1.3-n/8,.35,1),t=AC.currentTime;tone(58,32,.16,'sine',.6*v);nz(.08,.2*v,{f:150});tone(52,30,.14,'sine',.4*v,.17);nz(.07,.14*v,{f:140,t0:t+.17})},
+  toll(){[1,2.76,5.4,8.9].forEach((r,i)=>tone(73*r,72.5*r,4.5,'sine',.18/(i+1),0,0,1.4))},
   win(){[0,4,7,12,16,19,24].forEach((n,i)=>{const f=392*2**(n/12);tone(f,f,.25,'triangle',.1,i*.09,0,.5)})},
   over(){[7,3,0,-5].forEach((n,i)=>{const f=330*2**(n/12);tone(f,f*.98,.35,'triangle',.12,i*.22,0,.5)})}
 };
@@ -549,6 +595,8 @@ function initHum(){hum=[0,1,2].map(()=>{const o=AC.createOscillator(),o2=AC.crea
 function updHum(){
   if(!AC||!hum.length)return;
   const t=AC.currentTime,on=S&&body.classList.contains('play')&&!S.over&&!S.paused;
+  if(tens){let nd=99;if(on&&S.mode=='horror')for(const e of S.en_)if(e.T.hz)nd=Math.min(nd,e.dist);const k=clamp((5-nd)/3.6,0,1);
+    tens.g1.gain.setTargetAtTime(k*k*.035,t,.3);tens.g2.gain.setTargetAtTime(k*.22,t,.3);tens.a.frequency.setTargetAtTime(1760+k*300,t,.3);tens.b.frequency.setTargetAtTime(1813+k*340,t,.3)}
   const list=on?S.en_.filter(e=>e.T.foe&&e.type!='bolt').sort((a,b)=>a.dist-b.dist).slice(0,3):[];
   hum.forEach((h,i)=>{const e=list[i];
     if(!e){h.g.gain.setTargetAtTime(0,t,.1);return}
@@ -942,16 +990,18 @@ function horrorStep(dt){
   S.mf=Math.max(0,S.mf-dt);S.bo=Math.max(0,S.bo-dt);S.js=Math.max(0,S.js-dt);
   S.ev-=dt;if(S.ev<=0){S.ev=rnd(7,15);scareEvent()}
   let nd=99;for(const e of S.en_)if(e.T.hz)nd=Math.min(nd,e.dist);
-  if(nd<8||S.hp<=2){S.hb-=dt;if(S.hb<=0){S.hb=Math.min(S.hp<=2?.6:9,clamp(.3+(nd-1.4)*.13,.32,1.2));SND.beat()}}
+  if(nd<8||S.hp<=2){S.hb-=dt;if(S.hb<=0){S.hb=Math.min(S.hp<=2?.6:9,clamp(.3+(nd-1.4)*.13,.32,1.2));SND.hbeat(nd)}}
   if(S.bat<=0&&!S.batW){S.batW=1;toast('Fenerin söndü! Pil bul.')}if(S.bat>0)S.batW=0;
 }
 function scareEvent(){
   const r=Math.random(),side=Math.random()<.5?-1:1;
-  if(r<.22)SND.whisper(side);
-  else if(r<.4)SND.knock(side*rnd(.4,1));
-  else if(r<.55)SND.far(side*rnd(.3,.9));
-  else if(r<.72)SND.steps(side);
-  else if(S.bat>0){S.bo=rnd(.8,1.5);SND.flick();
+  if(r<.18)SND.whisper(side);
+  else if(r<.32)SND.knock(side*rnd(.4,1));
+  else if(r<.44)SND.far(side*rnd(.3,.9));
+  else if(r<.56)SND.steps(side);
+  else if(r<.64)SND.giggle(side);
+  else if(r<.72)SND.musicbox(side);
+  else if(S.bat>0){S.bo=rnd(.8,1.5);SND.flick();SND.dark();
     // ışık sönünce hepsi biraz yaklaşır
     for(const e of S.en_)if(e.T.hz&&e.st=='stalk'&&e.dist>2.6)e.dist=Math.max(2.4,e.dist-rnd(1,2.2))}
 }
@@ -962,6 +1012,7 @@ function ghoulStep(e,dt){
   e.bl-=dt;if(e.bl<=0){e.blink=.13;e.bl=rnd(2,6)}e.blink=Math.max(0,e.blink-dt);
   if(e.br<=0){e.br=cr?rnd(1.1,1.9):rnd(2.4,3.8);if(e.dist<9)SND.breath(e)}
   e.litT=lit?e.litT+dt:Math.max(0,e.litT-dt);
+  if(lit&&!e.spot){e.spot=1;SND.sting(e)}
   if(e.st=='lunge'){
     if(e.stT<=0){e.st='stalk';e.jf=0;S.js=0;hurt(e);if(S.over)return;e.dist=rnd(9,11);e.yaw=S.yaw+180+rnd(-70,70);e.tp=0}
   }else if(e.st=='recoil'){
@@ -1314,7 +1365,7 @@ B3=(()=>{try{
     const cr=Rr.crawl,lunge=e.st=='lunge',lit=e.litT>.05,rec=e.st=='recoil';
     Rr.mvs=(Rr.mvs||0)+((e.mv?1:0)-(Rr.mvs||0))*Math.min(1,dt*7);const r=Rr.mvs;
     Rr.ph=(Rr.ph||0)+dt*(cr?10:4.6)*r*(rec?1.4:1);const ph=Rr.ph;
-    const n=Math.floor(ph/Math.PI);if(n!=Rr.ls){Rr.ls=n;if(r>.5&&e.dist<9)SND.step(e)}
+    const n=Math.floor(ph/Math.PI);if(n!=Rr.ls){Rr.ls=n;if(r>.5&&e.dist<9)(cr?SND.scuttle:SND.step)(e)}
     const P=Rr.root.position;Rr.root.rotation.y=Math.atan2(-P.x,-P.z);
     Rr.flinch=Math.max(0,(Rr.flinch||0)-dt*5);const fz=Rr.flinch;
     // kafa ani, kesik hareketlerle kırılır
