@@ -113,7 +113,7 @@ function loadDetector(){
     const base=new URL('lib/mp/',location.href).href;
     const mp=await import(base+'vision_bundle.mjs');
     const fs=await mp.FilesetResolver.forVisionTasks(base.replace(/\/$/,''));
-    const opt=(u,d)=>({baseOptions:{modelAssetPath:u,delegate:d},runningMode:'VIDEO',scoreThreshold:.3,maxResults:5,categoryAllowlist:['person']});
+    const opt=(u,d)=>({baseOptions:{modelAssetPath:u,delegate:d},runningMode:'VIDEO',scoreThreshold:.3,maxResults:10,categoryAllowlist:['person']});
     // önce kendi sunucumuzdaki model, yoksa Google'ın resmi adresi
     const urls=[base+'efficientdet_lite0.tflite','https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'];let err;
     // iPhone/iPad'de ekran kartını silahın 3D çizimine bırak: tanıma işlemcide çalışsın (donmaları önler)
@@ -491,15 +491,26 @@ function detect(now){
 function identify(now){
   if(M.solo){for(const b of M.boxes){b.part=!b.sig||b.h<b.w*1.15||b.y<3||b.y+b.h>H-3;b.pid=null;b.enemy=true;b.solo=true}return}
   const cand=others().filter(p=>p.sig),mt=myTeam();
-  for(const b of M.boxes){b.part=!b.sig||b.h<b.w*1.15||b.y<3||b.y+b.h>H-3;b.pid=null;b.sims=b.sig?cand.map(p=>[p,bhat(b.sig,p.sig)]).sort((a,c)=>c[1]-a[1]):[];b.sim=b.sims.length?b.sims[0][1]:0}
+  // bu telefonun kendi kamerasında öğrendiği imza (taranan imzanın yanında); her iki imzadan iyi olanı sayılır
+  const ad=M.ad||(M.ad={}),loc=p=>{const a=ad[p.id],k=sigKey(p.sig);if(!a||a.k!=k)return null;return a.s};
+  const sim=(sg,p)=>{const l=loc(p);return Math.max(bhat(sg,p.sig),l?bhat(sg,l):0)};
+  for(const b of M.boxes){b.part=!b.sig||b.h<b.w*1.15||b.y<3||b.y+b.h>H-3;b.pid=null;b.sims=b.sig?cand.map(p=>[p,sim(b.sig,p)]).sort((a,c)=>c[1]-a[1]):[];b.sim=b.sims.length?b.sims[0][1]:0}
   const used=new Set();
+  // takip: az önce tanınan kişi aynı yerde duruyorsa (dönse, ışık değişse bile) aynı kişi sayılır
+  const near=(b,id)=>{const L0=M.seen[id];if(!L0||now-L0.t>1200)return false;const d=Math.hypot(b.x+b.w/2-L0.x,b.y+b.h/2-L0.y);return d<Math.max(b.w*.7,W*.1)&&b.w>L0.w*.6&&b.w<L0.w*1.7};
   // en emin eşleşmeden başlayarak her oyuncu en fazla bir kişiye atanır
   for(const b of [...M.boxes].sort((a,c)=>c.sim-a.sim)){
     const s=b.sims.filter(x=>!used.has(x[0].id));if(!s.length)continue;const [p,s1]=s[0],s2=s[1]?s[1][1]:0;
-    const th=now-((M.seen[p.id]||{}).t||-1e9)<600?SIM_TH-.06:SIM_TH;
+    const tr=near(b,p.id),th=tr?SIM_TH-.16:now-((M.seen[p.id]||{}).t||-1e9)<600?SIM_TH-.06:SIM_TH,mg=tr?.03:.08;
     // benzer giyinen iki kişi: farklı takımdalarsa belirgin fark şart; aynı takımdalarsa takımı yine de bellidir
-    if(s1>=th&&(s1-s2>=.08||s[1][0].team==p.team)){b.pid=p.id;used.add(p.id)}
+    if(s1>=th&&(s1-s2>=mg||s[1][0].team==p.team)){b.pid=p.id;used.add(p.id);
+      // çok emin eşleşmede bu telefonun kamerasına uyum sağla (yavaşça; yanlış kişiye kaymasın)
+      if(b.sc>.5&&!b.part&&s1>=SIM_TH+.03&&(s1-s2>=.12||s[1][0].team==p.team)){const k=sigKey(p.sig),a=ad[p.id];
+        if(!a||a.k!=k)ad[p.id]={k,s:Float32Array.from(b.sig.map((v,i)=>v*.5+p.sig[i]*.5)),t:now};
+        else if(now-a.t>250){for(let i=0;i<SIGN;i++)a.s[i]=a.s[i]*.92+b.sig[i]*.08;a.t=now}}}
   }
+  // tek aday kalan kişi, takipteki oyuncuyla aynı yerdeyse (benzerlik biraz düşse de) o oyuncudur
+  for(const b of M.boxes){if(b.pid||!b.sig||b.part)continue;for(const[p,s1]of b.sims)if(!used.has(p.id)&&near(b,p.id)&&s1>=SIM_TH-.24){b.pid=p.id;used.add(p.id);break}}
   for(const b of M.boxes)if(!b.pid&&!b.part&&b.sig)M.civSeen=now;
   // siperden kafasını uzatan oyuncu: tam boy görünmediği için kıyafetinden tanınamaz.
   // Oyuncunun son görüldüğü yere yakın beliren yarım kişi o oyuncu sayılır; 1'e 1'de ortamda sivil yoksa tek yarım kişi de rakiptir.
@@ -545,21 +556,34 @@ function draw(dt){
 }
 
 // ---------- oyuncu tanıma: kıyafet renklerinden görünüm imzası ----------
-const SCAN_N=10,SIGN=88,GC=document.createElement('canvas'),GX=GC.getContext('2d',{willReadFrequently:true});let GD=null,GS=1;
-function grab(vw,vh){GS=160/vw;GC.width=160;GC.height=Math.round(vh*GS);GX.drawImage(V,0,0,GC.width,GC.height);try{GD=GX.getImageData(0,0,GC.width,GC.height)}catch(e){GD=null}}
+const SCAN_N=18,SIGN=88,GC=document.createElement('canvas'),GX=GC.getContext('2d',{willReadFrequently:true});let GD=null,GS=1;
+let GN=[1,1,1];
+function grab(vw,vh){GS=160/vw;GC.width=160;GC.height=Math.round(vh*GS);GX.drawImage(V,0,0,GC.width,GC.height);try{GD=GX.getImageData(0,0,GC.width,GC.height)}catch(e){GD=null}
+  if(!GD)return;
+  // renk dengesi: her telefonun kamerası renkleri ve parlaklığı farklı çeker. Karenin ortalamasına göre
+  // yarım kuvvetle düzelt; böylece bir telefonda taranan kişi başka telefonda da aynı renklerde görünür.
+  const d=GD.data;let R=0,G=0,B=0,n=0;for(let i=0;i<d.length;i+=16){R+=d[i];G+=d[i+1];B+=d[i+2];n++}
+  R=R/n/255+.01;G=G/n/255+.01;B=B/n/255+.01;const m=(R+G+B)/3,gl=clamp(Math.sqrt(.42/m),.75,1.6),c=v=>clamp(Math.sqrt(m/v),.82,1.22)*gl;GN=[c(R),c(G),c(B)];
+}
 function sigOf(b,vw,vh){
   if(!GD)return null;
   // iki bölge: gövde (üst kıyafet) ve bacaklar (alt kıyafet); baş hariç
   const h=new Float32Array(88),d=GD.data;
   const part=(fy0,fy1,o)=>{const x0=Math.max(0,Math.floor((b.originX+b.width*.25)*GS)),x1=Math.min(GD.width,Math.ceil((b.originX+b.width*.75)*GS)),y0=Math.max(0,Math.floor((b.originY+b.height*fy0)*GS)),y1=Math.min(GD.height,Math.ceil((b.originY+b.height*fy1)*GS));
-    let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*GD.width+x)*4,r=d[i]/255,g=d[i+1]/255,bb=d[i+2]/255,mx=Math.max(r,g,bb),mn=Math.min(r,g,bb),c=mx-mn,sat=mx?c/mx:0;
-      if(sat<.22||mx<.12){h[o+36+Math.min(7,mx*8|0)]++}else{let hu=mx==r?((g-bb)/c+6)%6:mx==g?(bb-r)/c+2:(r-g)/c+4;h[o+(hu/6*18|0)%18*2+(sat>.55?1:0)]++}n++}
+    // yumuşak kutular: sınırdaki bir renk iki komşu kutuya bölünür, ışık biraz değişince imza zıplamaz
+    let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*GD.width+x)*4,r=Math.min(1,d[i]/255*GN[0]),g=Math.min(1,d[i+1]/255*GN[1]),bb=Math.min(1,d[i+2]/255*GN[2]),mx=Math.max(r,g,bb),mn=Math.min(r,g,bb),c=mx-mn,sat=mx?c/mx:0;
+      const ch=clamp((sat-.15)/.15,0,1)*clamp((mx-.08)/.08,0,1);
+      if(ch<1){const v=clamp(mx*8-.5,0,7),v0=Math.floor(v),f=v-v0,w=1-ch;h[o+36+v0]+=w*(1-f);if(f)h[o+36+Math.min(7,v0+1)]+=w*f}
+      if(ch>0){const hu=mx==r?((g-bb)/c+6)%6:mx==g?(bb-r)/c+2:(r-g)/c+4,hp=hu*3-.5,h0=Math.floor(hp),f=hp-h0,ss=clamp((sat-.45)/.2,0,1),a=(h0+18)%18,b2=(h0+19)%18;
+        for(const[k,wk]of[[a,1-f],[b2,f]]){h[o+k*2]+=ch*wk*(1-ss);h[o+k*2+1]+=ch*wk*ss}}
+      n++}
     if(n)for(let k=o;k<o+44;k++)h[k]/=n;return n};
   if(part(.2,.55,0)<4)return null;if(!part(.6,.95,44))for(let k=44;k<88;k++)h[k]=h[k-44];
   return h;
 }
+function sigKey(s){return s?s[0].toFixed(3)+s[5].toFixed(3)+s[40].toFixed(3)+s[60].toFixed(3):''}
 function bhat(a,b){let s1=0,s2=0;for(let i=0;i<44;i++){s1+=Math.sqrt(a[i]*b[i]);s2+=Math.sqrt(a[i+44]*b[i+44])}return s1*.7+s2*.3}
-function startScan(id){if(!M.pl[id]||!canScan())return;audio();M.phase='scan';M.scan={id,n:0,acc:new Float32Array(SIGN),t:0,go:false};L.style.display='none';msg('TARA: '+pname(id).toUpperCase(),99,'Onu nişangâhın ortasına al ve TARA\'ya basılı tut');$$('lcFire').textContent='TARA'}
+function startScan(id){if(!M.pl[id]||!canScan())return;audio();M.phase='scan';M.scan={id,n:0,acc:new Float32Array(SIGN),t:0,go:false};L.style.display='none';msg('TARA: '+pname(id).toUpperCase(),99,'Nişangâhı ona tut, TARA\'ya basılı tut. O da yavaşça kendi etrafında dönsün (önü + arkası)');$$('lcFire').textContent='TARA'}
 function scanEnd(){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid';rosUi()}
 function setSig(id,sig){const p=M.pl[id];if(!p)return;p.sig=sig;if(M.host)roster();else{send({t:'sig',id,s:Array.from(sig,v=>Math.round(v*1e4)/1e4)});rosUi()}}
 function scanStep(){
