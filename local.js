@@ -396,7 +396,7 @@ function fire(){
   for(let i=0;i<w.pel;i++){const a=Math.random()*6.283,r=R*Math.sqrt(Math.random()),px=W/2+Math.cos(a)*r,py=H/2+Math.sin(a)*r;
     const b=onTarget(px,py);if(b){const h=hits.get(b)||{d:0,hs:0};h.d+=b.head?w.hd:w.dmg;if(b.head)h.hs=1;hits.set(b,h);hsAny=hsAny||b.head;sparks(px,py,'#ffb347',b.head?12:7)}else sparks(px,py,'#bbb',w.pel>1?2:6,.5)}
   M.bl=Math.min(w.bl,M.bl+w.bl*.2);
-  for(const [b,h] of hits){const dm=Math.min(w.max,h.d);if(M.solo)soloHit(b,dm,!!h.hs);else send({t:'shot',dmg:dm,hs:h.hs,w:M.w},b.pid)}
+  for(const [b,h] of hits){const dm=Math.min(w.max,h.d);if(M.solo)soloHit(b,dm,!!h.hs);else send({t:'shot',dmg:dm,hs:h.hs,w:M.w,ts:Math.round(performance.now())},b.pid)}
   if(hits.size){M.marks.push({life:.3,hs:hsAny});if(hsAny){FX.head();msg('KAFADAN!',.8)}else FX.hit()}
   else{const c=underCross();if(c&&c.friend)M.frT=1.2;else if(c&&!c.enemy)M.civT=1.2}
   if(M.ammo<=0)setTimeout(()=>{if(M.phase=='play'&&M.ammo<=0)reload()},350);
@@ -412,8 +412,12 @@ function takeShot(d){
   if(M.phase!='play')return;
   const now=performance.now()/1000,sh=M.solo?{name:'Hologram',team:'X'}:M.pl[d.from],wd=WPN[d.w]||WPN.p;
   // kurban tarafı doğrulama: takım arkadaşından, ölüyken, dokunulmazken ve o silahın ateş hızından sık gelen vuruşları kabul etme
-  if(!sh||sh.team==myTeam()||M.dead>0||M.inv>0||now-(M.lastHitBy[d.from]||0)<wd.gap*.7)return;
-  const hs=!!d.hs,dmg=clamp(Math.round(+d.dmg||1),1,wd.max);M.lastHitBy[d.from]=now;
+  // atış hızı denetimi atıcının kendi saatine göre yapılır: ağ gecikmesi iki vuruşu üst üste getirse de gerçek vuruş kaybolmaz
+  // (saati gerçekten hızlı ilerletip hile yapan atıcıyı da yakalar: saat farkı 1,5 sn'den fazla açılamaz)
+  const L=M.lastHitBy[d.from]||{t:-1e9,ts:null,o:null},ts=Number.isFinite(+d.ts)?+d.ts:null,cont=ts!=null&&L.ts!=null&&ts>L.ts-5000,off=ts!=null?ts-now*1000:null;
+  const fast=cont?ts-L.ts<wd.gap*700||off-L.o>1500:ts==null&&now-L.t<wd.gap*.7;
+  if(!sh||sh.team==myTeam()||M.dead>0||M.inv>0||fast){if(M._rej)M._rej.push([!sh?"nosh":sh.team==myTeam()?"team":M.dead>0?"dead":M.inv>0?"inv":"fast",Math.round(now*1000),ts,L.ts,off==null?null:Math.round(off-(L.o||0))]);return}
+  const hs=!!d.hs,dmg=clamp(Math.round(+d.dmg||1),1,wd.max);M.lastHitBy[d.from]={t:now,ts,o:off==null?null:cont?Math.min(L.o,off):off};
   M.hp=Math.max(0,M.hp-dmg);hpUi();M.flash=hs||dmg>2?.7:.45;FX.hurt(M.hp,hs);buzz(hs?[150,40,200]:[80,30,120]);send({t:'hp',hp:M.hp},'*');
   if(M.hp<=0){if(M.solo)M.deaths++;M.dead=RESPAWN;send({t:'dead',by:d.from,hs:hs?1:0},'*');
     msg(hs?'KAFADAN VURULDUN':'VURULDUN',RESPAWN,sh.name+' vurdu · yeniden doğuyorsun…');FX.death();onDead(M.me,d.from,hs?1:0);
@@ -592,7 +596,7 @@ function scanStep(){
   if(sc.n>=SCAN_N){const id=sc.id;beep(990,1480,.18,'triangle',.1);scanEnd();setSig(id,sc.acc.map(v=>v/sc.n))}
 }
 // testler için: bir kutunun imzasını oyuncuya ata
-M._scanFrom=(b,id)=>{id=id||(others()[0]||{}).id;if(id&&b&&b.sig)setSig(id,b.sig)};M._fx=()=>FX;
+M._send=send;M._scanFrom=(b,id)=>{id=id||(others()[0]||{}).id;if(id&&b&&b.sig)setSig(id,b.sig)};M._fx=()=>FX;
 
 // ---------- antrenman: tek kişi, odaya yerleşen hologram düşmanlar ----------
 // Telefonun yön sensörüyle hologramlar odada sabit durur; sensör yoksa ekran sürüklenerek etrafa bakılır.
