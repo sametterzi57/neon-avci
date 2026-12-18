@@ -9,10 +9,23 @@ const WPN={p:{n:'TABANCA',gap:.2,mag:12,rl:1.7,dmg:2,hd:4,sp:0,bl:0,pel:1,max:4}
   s:{n:'POMPALI',gap:.85,mag:6,rl:0,dmg:1,hd:2,sp:.075,bl:0,pel:8,max:9}};
 // bomba: nişangâhın çevresindeki rakiplere hasar; sis: atanı birkaç saniye rakiplerin gözünden gizler
 const NADES=2,SMOKES=1,SMOKE=7,NADE={n:'BOMBA',gap:1.2,max:6};
-// grup maçı: ölen 10 sn sonra doğar, herkesin 5 ölüm hakkı var; hakkı biten elenir, takımı tamamen elenen kaybeder
-const LIVES=5,RESPAWN_G=10,TLIM=120; // maç süresi: 2 dakika
+// grup maçı: ölen 5 sn sonra doğar, herkesin 5 ölüm hakkı var; hakkı biten elenir, takımı tamamen elenen kaybeder
+const LIVES=5,RESPAWN_G=5,TLIM=120; // maç süresi: 2 dakika
 const out=p=>!!p&&((p.d|0)>=LIVES);
 const fullAmmo=()=>({p:WPN.p.mag,r:WPN.r.mag,s:WPN.s.mag});
+// arayüz simgeleri (silah siluetleri ve düğme simgeleri)
+const IC={
+  p:'<svg viewBox="0 0 64 40"><path d="M7 7h49l3 2v8H33l-1 3h-5l-1 2-4 15H10l5-18H8L6 16z"/><path d="M24 20q0 6 7 6h2v-3h-2q-3 0-3-3" opacity=".8"/><rect x="50" y="4" width="4" height="3"/></svg>',
+  r:'<svg viewBox="0 0 120 40"><path d="M2 13l22-1v-2h50v2h26v3h18v3h-18v3H74v1H58l4 14-8 1-4-15h-8l-3 11h-7l3-12h-6v-1L7 28l-5-2z"/><rect x="38" y="5" width="14" height="5" rx="1"/></svg>',
+  s:'<svg viewBox="0 0 120 40"><path d="M2 15l29-4h24v2h63v3H86v4H66v-4H55v5H40l-1 2h-5l-3 0-22 7-7-1z"/><path d="M34 21q0 6 6 6h3v-3h-3q-3 0-3-3" opacity=".8"/></svg>',
+  rl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
+  zm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  fire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/></svg>'};
+// silah kartı istatistikleri (0-1)
+const WST={p:{h:.45,z:.5,m:.4,r:.7,t:'Dengeli, kafadan 4 hasar'},r:{h:.25,z:1,m:1,r:.85,t:'Seri atış, uzun şarjör'},s:{h:1,z:.15,m:.2,r:.3,t:'Yakında tek atışta çok hasar'}};
+function wpPick(){return `<div class="lcwp"><h3>SİLAHIN</h3><div class="lcwpg">${['p','r','s'].map(k=>`<button class="lcwc${k==M.w?' on':''}" data-pw="${k}">${IC[k]}<b>${WPN[k].n}</b>
+  ${[['HASAR','h'],['HIZ','z'],['ŞARJÖR','m'],['MENZİL','r']].map(([n,q])=>`<span class="st"><em>${n}</em><i><u style="width:${WST[k][q]*100}%"></u></i></span>`).join('')}</button>`).join('')}</div><p class="note">${WST[M.w].t} · Maçta silah sadece başta ve ölünce değişir</p></div>`}
+function wpBind(){L.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const k=b.dataset.pw;M.w=k;M.ammo=WPN[k].mag;saveW(k);beep(700,900,.05,'square',.04);L.querySelectorAll('[data-pw]').forEach(x=>x.classList.toggle('on',x.dataset.pw==k));const n=L.querySelector('.lcwp .note');if(n)n.textContent=WST[k].t+' · Maçta silah sadece başta ve ölünce değişir'})}
 const qs=new URLSearchParams(location.search);
 // test/kendi sunucusu için: ?peer=host:port ; yoksa PeerJS'in ücretsiz genel sunucusu
 const PEER_OPT=(()=>{const p=qs.get('peer');if(!p)return{debug:0};const[h,po]=p.split(':');return{host:h,port:+po||9000,path:'/',secure:location.protocol=='https:'&&h!='localhost',debug:0}})();
@@ -81,14 +94,71 @@ const css=`
 .lcs{font:700 14px "Chakra Petch",sans-serif;color:#9fb3c8}
 .lcs.ok{color:#3bff8f}.lcs.bad{color:#ff3b5c}
 .lcwarn{font:600 13px/1.45 "Chakra Petch",sans-serif;color:#ffd23b;background:#ffd23b14;border:1px solid #ffd23b44;border-radius:12px;padding:10px 12px;text-align:left}
+/* ===== taktik arayüz ===== */
+#lc svg{display:block;fill:currentColor}#lc svg[fill="none"]{fill:none}
+#lc button{-webkit-tap-highlight-color:transparent;transition:transform .08s,background .15s}
+#lc button:active{transform:scale(.93)}
+#lcTop{left:50%;right:auto;transform:translateX(-50%);gap:0;white-space:nowrap;width:max-content;background:linear-gradient(180deg,rgba(8,10,14,.72),rgba(8,10,14,.5));border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#lcTop #lcMe,#lcTop #lcOp{font:800 11px Orbitron,sans-serif;letter-spacing:1.5px;padding:10px 12px;text-shadow:none}
+#lcTop #lcMe{border-right:1px solid rgba(255,255,255,.1)}#lcTop #lcOp{border-left:1px solid rgba(255,255,255,.1)}
+#lcSc{font:900 22px Orbitron,sans-serif;text-shadow:0 1px 2px #000;padding:4px 14px;letter-spacing:1px}
+#lcGoal{top:calc(max(10px,env(safe-area-inset-top)) + 46px);color:#d9e2ea}
+#lcSt{top:calc(max(10px,env(safe-area-inset-top)) + 68px);font-size:12px;color:#ffd166}
+#lcX{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(8,10,14,.6);color:#fff;font-size:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#lcAm{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 26px);font:inherit;text-shadow:none;background:linear-gradient(90deg,rgba(8,10,14,.7),rgba(8,10,14,.25));border-left:3px solid #ffd166;border-radius:4px 10px 10px 4px;padding:6px 14px 6px 10px;min-width:118px}
+#lcAm .wn{display:flex;align-items:center;gap:7px;color:#cfd8e0;font:800 10px Orbitron,sans-serif;letter-spacing:1px}
+#lcAm .wn svg{height:15px;width:auto;opacity:.9}
+#lcAm .ac{display:flex;align-items:baseline;gap:5px;margin-top:1px}
+#lcAm .ac b{font:900 28px/1 Orbitron,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+#lcAm .ac span{font:700 13px Orbitron,sans-serif;color:#ffffff88}
+#lcAm .ac.low b{color:#ff5a4f}
+#lcAm small{display:block;position:absolute;left:10px;top:-18px;font:800 11px "Chakra Petch",sans-serif;color:#ffd166;text-shadow:0 1px 3px #000;white-space:nowrap}
+#lcHp{bottom:max(16px,env(safe-area-inset-bottom));align-items:center;gap:8px!important}
+#lcHp b{font:900 12px Orbitron,sans-serif;color:#fff;text-shadow:0 1px 3px #000;min-width:34px}
+#lcHp div{display:flex;gap:2px;padding:3px;background:rgba(8,10,14,.55);border-radius:4px;border:1px solid rgba(255,255,255,.12)}
+#lcHp i{width:11px!important;height:7px!important;border-radius:1px!important;background:#e9f2f7!important;box-shadow:none!important}
+#lcHp i.off{background:rgba(255,255,255,.12)!important}
+#lcHp.low i:not(.off){background:#ff4b3e!important;animation:lchp .8s infinite}#lcHp.low b{color:#ff6b5e}
+@keyframes lchp{50%{opacity:.45}}
+#lcFire{width:104px;height:104px;border:2px solid rgba(255,255,255,.55);background:radial-gradient(circle at 50% 40%,rgba(255,80,60,.35),rgba(120,10,10,.35) 60%,rgba(10,10,14,.45));box-shadow:0 0 0 6px rgba(255,255,255,.06),0 6px 20px rgba(0,0,0,.45);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+#lcFire svg{width:42px;height:42px}#lcFire span{font:800 10px Orbitron,sans-serif;letter-spacing:2px}
+#lcRl,#lcZm{width:58px;height:58px;border:1.5px solid rgba(255,255,255,.4);background:rgba(8,10,14,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#lcRl svg,#lcZm svg{width:24px;height:24px}#lcRl span,#lcZm span{font:800 7.5px Orbitron,sans-serif;letter-spacing:.5px}
+#lcRl{right:calc(max(18px,env(safe-area-inset-right)) + 116px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 6px)}
+#lcZm.on{background:rgba(255,209,102,.25);border-color:#ffd166;color:#ffd166;box-shadow:0 0 14px rgba(255,209,102,.4)}
+#lcNd,#lcSm{border:1.5px solid rgba(255,255,255,.35);background:rgba(8,10,14,.55);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#lcNd b{background:#ffd166!important}#lcSm b{background:#dfe6ec!important}
+#lcW{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 96px);gap:6px;align-items:flex-end}
+#lcW em{display:none}
+#lcW button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;min-width:72px;padding:3px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(8,10,14,.6);color:#cfd8e0}
+#lcW button svg{height:17px;width:auto}#lcW button span{font:800 8.5px Orbitron,sans-serif;letter-spacing:.5px}
+#lcW button.on{border-color:#ffd166;color:#ffd166;background:rgba(255,209,102,.14);box-shadow:0 0 12px rgba(255,209,102,.3)}
+/* ölünce: ortada büyük silah seçimi */
+#lcW.pick{left:50%;transform:translateX(-50%);bottom:auto;top:56%;flex-wrap:wrap;justify-content:center;width:min(92vw,380px);background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px;z-index:3}
+#lcW.pick em{display:block;width:100%;text-align:center;font:800 11px Orbitron,sans-serif;letter-spacing:2px;color:#ffd166;font-style:normal;margin-bottom:4px}
+#lcW.pick button{height:66px;flex:1}#lcW.pick button svg{height:24px}
+#lcMsg{font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8),0 0 2px #000;letter-spacing:1px}
+#lcMsg small{font-weight:700;color:#e3eaf0}
+#lcFeed div{background:rgba(8,10,14,.62);border-left:2px solid rgba(255,255,255,.35);border-radius:4px}
+#lcVg{background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.42) 100%)}
+/* lobi: silah kartları */
+.lcwp{margin:10px 0 6px;text-align:left}.lcwp h3{margin:0 0 6px;font:900 12px Orbitron,sans-serif;letter-spacing:2px;color:#9fb3c8}
+.lcwpg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lcwc{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 7px;border-radius:12px;border:1px solid #ffffff22;background:#0b1024;color:#cfd8e0;font:inherit;text-align:left}
+.lcwc svg{height:24px;width:100%;fill:currentColor;margin-bottom:2px}
+.lcwc b{font:900 10px Orbitron,sans-serif;letter-spacing:.5px;text-align:center;margin-bottom:2px}
+.lcwc .st{display:flex;align-items:center;gap:4px}.lcwc .st em{font:700 8px "Chakra Petch",sans-serif;font-style:normal;width:36px;color:#9fb3c8}
+.lcwc .st i{flex:1;height:4px;background:#ffffff18;border-radius:2px;overflow:hidden}.lcwc .st u{display:block;height:100%;background:#9fb3c8}
+.lcwc.on{border-color:#ffd166;color:#ffd166;background:#ffd16614;box-shadow:0 0 14px #ffd16633}.lcwc.on .st u{background:#ffd166}
+.lcwp .note{font:600 11px "Chakra Petch",sans-serif;color:#9fb3c8;margin:6px 0 0;text-align:center}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const root=document.createElement('div');root.id='lc';
 root.innerHTML=`<video id="lcv" playsinline muted autoplay></video><canvas id="lcc"></canvas>
 <div id="lcTop"><span id="lcMe">MAVİ</span><span id="lcSc">0 - 0</span><span id="lcOp">KIRMIZI</span></div><div id="lcGoal"></div><div id="lcFeed"></div>
 <div id="lcSt"></div><div id="lcErr"></div><div id="lcMsg"></div>
-<canvas id="lcg"></canvas><div id="lcGr"></div><div id="lcVg"></div><div id="lcHp"></div><div id="lcAm"></div><div id="lcW"><button data-w="p">TABANCA</button><button data-w="r">TARAMALI</button><button data-w="s">POMPALI</button></div>
-<button id="lcFire" aria-label="Ateş et">ATEŞ</button><button id="lcRl" aria-label="Şarjör değiştir">DOLDUR</button><button id="lcZm" aria-label="Dürbün">DÜRBÜN</button><button id="lcNd" aria-label="Bomba at">BOMBA<b>2</b></button><button id="lcSm" aria-label="Sis at">SİS<b>1</b></button><button id="lcX" aria-label="Çık">✕</button>
+<canvas id="lcg"></canvas><div id="lcGr"></div><div id="lcVg"></div><div id="lcHp"></div><div id="lcAm"></div><div id="lcW"><em>SİLAH SEÇ</em><button data-w="p">${IC.p}<span>TABANCA</span></button><button data-w="r">${IC.r}<span>TARAMALI</span></button><button data-w="s">${IC.s}<span>POMPALI</span></button></div>
+<button id="lcFire" aria-label="Ateş et">${IC.fire}<span>ATEŞ</span></button><button id="lcRl" aria-label="Şarjör değiştir">${IC.rl}<span>DOLDUR</span></button><button id="lcZm" aria-label="Dürbün">${IC.zm}<span>DÜRBÜN</span></button><button id="lcNd" aria-label="Bomba at">BOMBA<b>2</b></button><button id="lcSm" aria-label="Sis at">SİS<b>1</b></button><button id="lcX" aria-label="Çık">✕</button>
 <div id="lcL"></div>`;
 document.body.appendChild(root);
 const $$=id=>document.getElementById(id);
@@ -104,7 +174,7 @@ addEventListener('resize',rs);
 const TEAMS={A:{n:'MAVİ',c:'#22f0ff'},B:{n:'KIRMIZI',c:'#ff3b5c'}},TEAM_MAX=5;
 function pid0(){const r=()=>Math.random().toString(36).slice(2,10);try{let v=localStorage.getItem('neonAvciPid');if(!v){v=r();localStorage.setItem('neonAvciPid',v)}return v}catch(e){return r()}}
 const M={on:false,phase:'lobby',host:false,code:'',name:'',me:pid0(),pl:{},peer:null,conn:null,conns:{},stream:null,det:null,detErr:'',boxes:[],
-  hp:MAXHP,myK:0,opK:0,sc:{A:0,B:0},target:KILLS,w:'p',am:fullAmmo(),bl:0,swT:0,lastHitBy:{},ammo:MAG,rl:0,scan:null,seen:{},fireT:0,holding:false,dead:0,inv:0,lastHit:0,beams:[],marks:[],flash:0,tooClose:false,
+  hp:MAXHP,myK:0,opK:0,sc:{A:0,B:0},target:KILLS,w:savedW(),am:fullAmmo(),bl:0,swT:0,lastHitBy:{},ammo:MAG,rl:0,scan:null,seen:{},fireT:0,holding:false,dead:0,inv:0,lastHit:0,beams:[],marks:[],flash:0,tooClose:false,
   ready:false,lastMsg:0,dropT:0,ping:0,t:0,cd:0,detT:0,fps:0,feed:[]};
 window.LC=M; // testler için
 const ACX=()=>window.NAV?NAV.ac():null;
@@ -144,6 +214,8 @@ function camOff(){if(M.stream){M.stream.getTracks().forEach(t=>t.stop());M.strea
 const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const mkCode=()=>Array.from({length:5},()=>ALPH[Math.random()*ALPH.length|0]).join('');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function saveW(w){if(WPN[w])try{localStorage.setItem('neonAvciW',w)}catch(e){}}
+function savedW(){try{const w=localStorage.getItem('neonAvciW');return WPN[w]?w:'p'}catch(e){return'p'}}
 function savedName(){try{return localStorage.getItem('neonAvciName')||''}catch(e){return''}}
 function lobby(view,info){
   M.phase='lobby';L.style.display='grid';M.view=view;requestAnimationFrame(()=>{L.scrollTop=0});
@@ -157,22 +229,23 @@ function lobby(view,info){
     <button class="btn" id="lcHost">ODA KUR</button>
     <div class="row"><input id="lcJoinCode" maxlength="5" placeholder="KOD" value="${pre}"><button class="btn small" id="lcJoin">KATIL</button></div>
     <p class="lcs" id="lcMs"></p>
+    ${wpPick()}
     <button class="btn alt" id="lcSolo">ANTRENMAN (TEK KİŞİ)</button>
     <button class="btn alt" id="lcBack">GERİ</button>
     <p class="note">Tüm telefonlar internete bağlı olmalı; en iyi aynı Wi-Fi'de çalışır. Kişi tanıma ilk açılışta yaklaşık 22 MB indirir.</p></div>`;
     $$('lcHost').onclick=()=>{if(grabName())host()};
     $$('lcJoin').onclick=()=>{const c=$$('lcJoinCode').value.trim().toUpperCase();if(c.length!=5){ms('Kod 5 karakter olmalı','bad');return}if(grabName())join(c)};
     $$('lcBack').onclick=exit;$$('lcSolo').onclick=()=>{const v=($$('lcName').value||'').trim().slice(0,12);if(v){M.name=v;try{localStorage.setItem('neonAvciName',v)}catch(e){}}startSolo()};
-    if(pre)$$('lcJoin').focus();
+    wpBind();if(pre)$$('lcJoin').focus();
   }else if(view=='room'){
     L.innerHTML=`<div class="card"><h1>TAKIM <span>SAVAŞI</span></h1>
     <p class="sub">Arkadaşların bu QR'ı okutsun ya da kodu girsin. En fazla 5'e 5.</p>
     <div id="lcQr"></div><div id="lcCode">${M.code}</div>
     <p class="lcs" id="lcMs">${M.host?'Oyuncular bekleniyor…':'Bağlanılıyor…'}</p>
     <div id="lcRos"></div>
-    <p class="lcs" id="lcDs"></p><p class="lcs" id="lcSs"></p><div class="lcwarn" id="lcSw" style="display:none"></div>
+    <p class="lcs" id="lcDs"></p><p class="lcs" id="lcSs"></p><div class="lcwarn" id="lcSw" style="display:none"></div>${wpPick()}
     <button class="btn alt" id="lcTm">TAKIM DEĞİŞTİR</button><button class="btn" id="lcRdy" disabled>HAZIRIM</button><button class="btn alt" id="lcBack">ÇIK</button></div>`;
-    drawQr();$$('lcRdy').onclick=setReady;$$('lcTm').onclick=()=>teamReq(M.me);$$('lcBack').onclick=exit;
+    drawQr();wpBind();$$('lcRdy').onclick=setReady;$$('lcTm').onclick=()=>teamReq(M.me);$$('lcBack').onclick=exit;
     $$('lcRos').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.scan)startScan(b.dataset.scan);else if(b.dataset.sw)teamReq(b.dataset.sw)};
     rosUi();
   }else if(view=='solo'){
@@ -305,7 +378,7 @@ function dial(){if(!M.peer||M.peer.destroyed||!M.peer.open||M.denied)return;cons
 }
 function lost(){
   if(!M.on||M.host)return;M.conn=null;
-  if(M.phase=='scan'){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid'}
+  if(M.phase=='scan'){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').querySelector('span').textContent='ATEŞ';L.style.display='grid'}
   if(M.phase=='lobby'){if(M.denied)return;if(M.view=='room'){ms('Bağlantı koptu · yeniden bağlanılıyor…','bad');rosUi()}else if(M.view=='end'){const b=$$('lcRe');if(b)b.remove()}M.redial=2;return}
   if(M.phase=='play'||M.phase=='count'){M.phase='drop';M.dropT=DROP;M.redial=0;M.holding=false;status('Bağlantı koptu · yeniden bağlanılıyor…')}
 }
@@ -362,7 +435,7 @@ function scoreUi(){const t=myTeam();M.myK=M.sc[t]|0;M.opK=M.sc[foe(t)]|0;
 function tLeft(){return M.tEnd?Math.max(0,(M.tEnd-performance.now())/1000):TLIM}
 function goalUi(){if(M.solo)return;const L0=Math.max(0,LIVES-(M.myD|0)),t=Math.ceil(tLeft()),e=$$('lcGoal');
   e.innerHTML='<b style="font:900 13px Orbitron,sans-serif;color:'+(t<=10?'#ff3b30':'#fff')+'">⏱ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</b> · Hedef '+M.target+' · <span style="font-size:14px;color:#ff4d6d;letter-spacing:1px">'+'♥'.repeat(L0)+'<span style="opacity:.35">'+'♥'.repeat(LIVES-L0)+'</span></span>'}
-function hpUi(){$$('lcHp').innerHTML=Array.from({length:MAXHP},(_,i)=>'<i'+(i<M.hp?'':' class="off"')+'></i>').join('')}
+function hpUi(){const e=$$('lcHp');e.className=M.hp<=4?'low':'';e.innerHTML='<b>✚ '+M.hp+'</b><div>'+Array.from({length:MAXHP},(_,i)=>'<i'+(i<M.hp?'':' class="off"')+'></i>').join('')+'</div>'}
 function status(t){$$('lcSt').textContent=t}
 let msgT=0;function msg(t,d,sub){const e=$$('lcMsg');e.innerHTML=esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');msgT=d}
 function feedAdd(k,v,hs){M.feed.unshift({h:`<span style="color:${tc(k.team)}">${esc(k.name)}</span> ${hs==2?'<b>✸</b>':hs?'<b>⌖</b>':'▸'} <span style="color:${tc(v.team)}">${esc(v.name)}</span>`,life:6});feedUi()}
@@ -440,9 +513,11 @@ function fire(){
 function reload(){const w=WPN[M.w];if(M.rl>0||M.ammo>=w.mag||M.phase!='play'||M.swT>0)return;const n=w.mag-M.ammo,e=M.ammo==0;
   // pompalıya fişekler tek tek sürülür
   const dur=M.w=='s'?.3+.42*n+(e?.45:0):w.rl;M.rl=dur;FX.reload(M.w,n,e);GUN.reload(dur,n);amUi()}
-function switchW(id){if(!WPN[id]||id==M.w||(M.phase!='play'&&M.phase!='count'))return;audio();if(M.rl>0){M.rl=0;GUN.cancel()}M.am[M.w]=M.ammo;scope(false);M.w=id;M.ammo=M.am[id];M.swT=.45;M.bl=0;M.fireT=0;GUN.setWeapon(id);FX.equip();amUi();wUi()}
+// grup maçında silah yalnızca maç başındaki geri sayımda ya da ölüyken (yeniden doğmayı beklerken) değişir
+function canSwitch(){return M.phase=='count'||M.phase=='play'&&(M.solo||M.dead>0&&!M.out)}
+function switchW(id){if(!WPN[id]||id==M.w||!canSwitch())return;saveW(id);audio();if(M.rl>0){M.rl=0;GUN.cancel()}M.am[M.w]=M.ammo;scope(false);M.w=id;M.ammo=M.am[id];M.swT=.45;M.bl=0;M.fireT=0;GUN.setWeapon(id);FX.equip();amUi();wUi()}
 function wUi(){document.querySelectorAll('#lcW button').forEach(b=>b.classList.toggle('on',b.dataset.w==M.w))}
-function amUi(){$$('lcAm').innerHTML=(M.rl>0?'<small>DOLDURULUYOR…</small>':'')+M.ammo+' <span style="opacity:.5;font-size:15px">/ '+WPN[M.w].mag+'</span>'}
+function amUi(){const w=WPN[M.w];$$('lcAm').innerHTML='<div class="wn">'+IC[M.w]+'<span>'+w.n+'</span></div><div class="ac'+(M.ammo<=Math.ceil(w.mag/4)?' low':'')+'"><b>'+M.ammo+'</b><span>/ '+w.mag+'</span>'+(M.rl>0?'<small>DOLDURULUYOR…</small>':'')+'</div>'}
 const SP=[];function sparks(x,y,c,n,sp){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(60+Math.random()*260)*(sp||1);SP.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.25+Math.random()*.25,c})}}
 function takeShot(d){
   if(M.phase!='play')return;
@@ -475,7 +550,7 @@ function loop(now){
     // yeniden doğma gerçek saate göre sayılır (telefon yavaşlasa da 10 sn 10 sn kalır)
     if(M.dead>0&&!M.solo&&!M.out&&M.deadAt)M.dead=Math.max(1e-3,Math.min(M.dead,RESPAWN_G-(now-M.deadAt)/1000+dt));
     if(M.dead>0&&!M.solo&&!M.out){const n=Math.ceil(M.dead-dt);if(n>0&&n!=M.dcn){M.dcn=n;msg(M.dTit||'VURULDUN',1.2,(M.dBy?M.dBy+' vurdu · ':'')+'Yeniden doğuyorsun: '+n+' sn · Kalan hak: '+Math.max(0,LIVES-(M.myD|0)));if(n<=3)FX.tick()}}
-    if(M.dead>0&&!M.out){M.dead-=dt;if(M.dead<=0){M.hp=MAXHP;hpUi();M.nd=NADES;M.sm=SMOKES;ndUi();M.inv=INV;send({t:'hp',hp:M.hp},'*');const p=me();if(p)p.hp=MAXHP;msg('',0);FX.respawn()}}
+    if(M.dead>0&&!M.out){M.dead-=dt;if(M.dead<=0){M.hp=MAXHP;hpUi();M.am=fullAmmo();M.ammo=M.am[M.w];amUi();M.nd=NADES;M.sm=SMOKES;ndUi();M.inv=INV;send({t:'hp',hp:M.hp},'*');const p=me();if(p)p.hp=MAXHP;msg('',0);FX.respawn()}}
     if(M.hp<=4&&M.hp>0&&M.dead<=0){M.hbT=(M.hbT||0)-dt;if(M.hbT<=0){M.hbT=M.hp<=2?.55:.8;FX.heart()}}
     M.inv=Math.max(0,M.inv-dt);
     if(!M.host&&M.conn&&now-M.lastMsg>6000){try{M.conn.close()}catch(e){}lost()}
@@ -498,7 +573,7 @@ function loop(now){
   if(M.phase=='play'&&!M.solo&&M.tEnd){const t=Math.ceil(tLeft());if(t!==M.tSec){M.tSec=t;goalUi();if(t==30)VO.say('Son otuz saniye');if(t<=5&&t>0)FX.tick()}
     if(M.host&&t<=0)timeUp()}
   if(M.phase=='scan')scanStep(now);
-  {const mt=M.phase=='play'||M.phase=='count';if(mt!==M._mt){M._mt=mt;$$('lcW').style.display=mt?'flex':'none'}}
+  {const mt=canSwitch(),pk=mt&&!M.solo&&M.phase=='play';if(mt!==M._mt||pk!==M._pk){M._mt=mt;M._pk=pk;$$('lcW').style.display=mt?'flex':'none';$$('lcW').classList.toggle('pick',pk)}}
   }catch(e){oops(e,'oyun')}
   if(!M.gunOff)try{GUN.render(dt)}catch(e){M.gunOff=true;$$('lcg').style.display='none';oops(e,'silah')}
   try{
@@ -632,8 +707,8 @@ function sigOf(b,vw,vh){
 }
 function sigKey(s){return s?s[0].toFixed(3)+s[5].toFixed(3)+s[40].toFixed(3)+s[60].toFixed(3):''}
 function bhat(a,b){let s1=0,s2=0;for(let i=0;i<44;i++){s1+=Math.sqrt(a[i]*b[i]);s2+=Math.sqrt(a[i+44]*b[i+44])}return s1*.7+s2*.3}
-function startScan(id){if(!M.pl[id]||!canScan())return;audio();M.phase='scan';M.scan={id,n:0,acc:new Float32Array(SIGN),t:0,go:false};L.style.display='none';msg('TARA: '+pname(id).toUpperCase(),99,'Nişangâhı ona tut, TARA\'ya basılı tut. O da yavaşça kendi etrafında dönsün (önü + arkası)');$$('lcFire').textContent='TARA'}
-function scanEnd(){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').textContent='ATEŞ';L.style.display='grid';rosUi()}
+function startScan(id){if(!M.pl[id]||!canScan())return;audio();M.phase='scan';M.scan={id,n:0,acc:new Float32Array(SIGN),t:0,go:false};L.style.display='none';msg('TARA: '+pname(id).toUpperCase(),99,'Nişangâhı ona tut, TARA\'ya basılı tut. O da yavaşça kendi etrafında dönsün (önü + arkası)');$$('lcFire').querySelector('span').textContent='TARA'}
+function scanEnd(){M.scan=null;M.phase='lobby';msg('',0);$$('lcFire').querySelector('span').textContent='ATEŞ';L.style.display='grid';rosUi()}
 function setSig(id,sig){const p=M.pl[id];if(!p)return;p.sig=sig;if(M.host)roster();else{send({t:'sig',id,s:Array.from(sig,v=>Math.round(v*1e4)/1e4)});rosUi()}}
 function scanStep(){
   const sc=M.scan;if(!sc||!sc.go)return;const b=underCross();
@@ -1045,7 +1120,7 @@ const GUN=(()=>{
     let mCur=mag(),mNew=mag();mNew.visible=false;let seat,rack,rel;
     const rounds=(g,v)=>g.children.forEach(c=>{if(c.userData.rd)c.visible=v});
     return{root:G,mov:B,travel:.02,ch:CH,muzzle:[0,.015,-.69],eject:[.014,.016,-.06],ejv:[1.6,.8,.3],shell:'556',fs:.9,
-      base:{p:[.1,-.14,-.3],l:[.13,-.1,-.28]},rot:[.06,.15,-.03],kz:.025,kr:.07,
+      base:{p:[.06,-.13,-.48],l:[.12,-.11,-.4]},rot:[.03,.18,-.08],kz:.025,kr:.07,
       pose:(tl,ls)=>({x:-tl*.025,y:tl*(.035+ls*.01),z:-tl*.03,rx:tl*.16,ry:tl*.22,rz:tl*.45}),
       fire(empty){if(empty)rounds(mCur,false)},
       start(){seat=rack=rel=false;rounds(mNew,true);mNew.visible=false;mNew.position.set(0,0,0);mNew.rotation.set(0,0,0)},
@@ -1083,7 +1158,7 @@ const GUN=(()=>{
     const LS=shellMesh(G);LS.visible=false;LS.position.set(0,-.02,-.08);
     let pump=0,last=-1,racked;
     return{root:G,mov:P,travel:0,muzzle:[0,.036,-.71],eject:[.016,.03,-.08],ejv:[1.5,1.1,.2],shell:'12',fs:1.6,
-      base:{p:[.1,-.14,-.3],l:[.13,-.1,-.28]},rot:[.06,.15,-.03],kz:.07,kr:.3,
+      base:{p:[.055,-.13,-.48],l:[.12,-.11,-.4]},rot:[.03,.18,-.08],kz:.07,kr:.3,
       pose:(tl,ls)=>({x:-tl*.025,y:tl*(.04+ls*.01),z:-tl*.03,rx:tl*.18,ry:tl*.2,rz:tl*.55}),
       fire(empty){pump=.75},
       tick(dt){if(pump>0){pump-=dt;const k=pump>.45?0:pump>.3?ss(.45,.3,pump):pump>.12?1-ss(.3,.12,pump):0;P.position.z=.075*k;if(pump<=.3&&last<0){last=1;GUN.eject()}if(pump<=0){P.position.z=0;last=-1}}},
@@ -1187,7 +1262,7 @@ for(const ev of['pointerup','pointercancel','lostpointercapture'])fb.addEventLis
 $$('lcX').addEventListener('click',()=>{if(M.phase=='scan'){scanEnd();return}if(M.phase=='play'||M.phase=='count'||M.phase=='drop'){if(confirm('Maçtan çıkılsın mı?'))exit()}else exit()});
 function open(code){
   M.on=true;window.LC_ON=true;root.classList.add('on');rs();
-  Object.assign(M,{solo:false,vt:[],vb:[],phase:'lobby',view:'',host:false,conn:null,conns:{},pl:{},ready:false,joined:false,denied:false,boxes:[],myK:0,opK:0,sc:{A:0,B:0},target:KILLS,scan:null,seen:{},feed:[]});$$('lcFire').textContent='ATEŞ';$$('lcFeed').innerHTML='';
+  Object.assign(M,{solo:false,vt:[],vb:[],phase:'lobby',view:'',host:false,conn:null,conns:{},pl:{},ready:false,joined:false,denied:false,boxes:[],myK:0,opK:0,sc:{A:0,B:0},target:KILLS,scan:null,seen:{},feed:[]});$$('lcFire').querySelector('span').textContent='ATEŞ';$$('lcFeed').innerHTML='';
   lobby('menu',code);
   // sayfayı yenileyen oyuncu aynı odaya kendiliğinden geri döner
   let lr='';try{lr=localStorage.getItem('neonAvciRoom')||''}catch(e){}if(code&&lr==code&&savedName()){M.name=savedName();join(code)}last=performance.now();requestAnimationFrame(loop);
