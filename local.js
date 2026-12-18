@@ -9,6 +9,9 @@ const WPN={p:{n:'TABANCA',gap:.2,mag:12,rl:1.7,dmg:2,hd:4,sp:0,bl:0,pel:1,max:4}
   s:{n:'POMPALI',gap:.85,mag:6,rl:0,dmg:1,hd:2,sp:.075,bl:0,pel:8,max:9}};
 // bomba: nişangâhın çevresindeki rakiplere hasar; sis: atanı birkaç saniye rakiplerin gözünden gizler
 const NADES=2,SMOKES=1,SMOKE=7,NADE={n:'BOMBA',gap:1.2,max:6};
+// grup maçı: ölen 10 sn sonra doğar, herkesin 5 ölüm hakkı var; hakkı biten elenir, takımı tamamen elenen kaybeder
+const LIVES=5,RESPAWN_G=10;
+const out=p=>!!p&&((p.d|0)>=LIVES);
 const fullAmmo=()=>({p:WPN.p.mag,r:WPN.r.mag,s:WPN.s.mag});
 const qs=new URLSearchParams(location.search);
 // test/kendi sunucusu için: ?peer=host:port ; yoksa PeerJS'in ücretsiz genel sunucusu
@@ -346,7 +349,8 @@ function tryGo(){
 // ---------- maç ----------
 function startMatch(resume){
   L.style.display='none';M.view='';M.hp=MAXHP;M.am=fullAmmo();M.ammo=M.am[M.w];M.rl=0;M.bl=0;M.swT=0;M.lastHitBy={};M.nd=NADES;M.sm=SMOKES;M.smk={};M.nades=[];M.booms=[];M.puffs=[];M.esmk=0;M.wf=0;M.thT=0;ndUi();GUN.cancel();GUN.setWeapon(M.w);wUi();amUi();M.dead=0;M.inv=0;M.seen={};M.feed=[];feedUi();
-  if(resume){M.phase='play';MUS.start()}else{M.phase='count';M.cd=3.2;M.cdEnd=performance.now()+3200;M.sc={A:0,B:0}}
+  {const mp=me();M.myD=resume&&mp?mp.d|0:0;M.out=M.myD>=LIVES;M.dcn=0}
+  if(resume){M.phase='play';MUS.start();if(M.out){M.dead=1e9;msg('ELENDİN',99,'Ölüm hakkın bitti · takımını izle')}}else{M.phase='count';M.cd=3.2;M.cdEnd=performance.now()+3200;M.sc={A:0,B:0}}
   for(const p of Object.values(M.pl)){p.ready=false;if(!resume){p.k=p.d=0;p.hp=MAXHP}}M.ready=false;
   if(M.host)roster();
   scoreUi();hpUi();status('');
@@ -354,7 +358,7 @@ function startMatch(resume){
 }
 function scoreUi(){const t=myTeam();M.myK=M.sc[t]|0;M.opK=M.sc[foe(t)]|0;
   const a=$$('lcMe'),b=$$('lcOp');a.textContent=tn(t);a.style.color=tc(t);b.textContent=tn(foe(t));b.style.color=tc(foe(t));
-  $$('lcSc').textContent=M.myK+' - '+M.opK;$$('lcGoal').textContent='Hedef: '+M.target+' indirme'}
+  $$('lcSc').textContent=M.myK+' - '+M.opK;const L0=Math.max(0,LIVES-(M.myD|0));$$('lcGoal').textContent='Hedef: '+M.target+' indirme · Hakkın: '+'♥'.repeat(L0)+'♡'.repeat(LIVES-L0)}
 function hpUi(){$$('lcHp').innerHTML=Array.from({length:MAXHP},(_,i)=>'<i'+(i<M.hp?'':' class="off"')+'></i>').join('')}
 function status(t){$$('lcSt').textContent=t}
 let msgT=0;function msg(t,d,sub){const e=$$('lcMsg');e.innerHTML=esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');msgT=d}
@@ -377,6 +381,8 @@ function onDead(vid,by,hs){
   if(M.host&&k&&k.team!==v.team&&(M.phase=='play'||M.phase=='count')){
     k.k=(k.k|0)+1;v.d=(v.d|0)+1;M.sc[k.team]++;const kd=Object.values(M.pl).map(p=>[p.id,p.k|0,p.d|0]);
     send({t:'sc',sc:M.sc,kd},'*');scoreUi();MUS.level();
+    // bir takımın herkesi elendiyse (ya da bağlantısı yoksa) diğer takım kazanır
+    {const ps=Object.values(M.pl).filter(p=>p.team==v.team);if(ps.length&&ps.every(p=>out(p)||p.on===false))M.sc[k.team]=Math.max(M.sc[k.team],M.target)}
     if(M.sc[k.team]>=M.target){send({t:'end',sc:M.sc,kd},'*');setTimeout(()=>{if(M.phase!='end')finish()},900)}
   }
 }
@@ -394,7 +400,7 @@ function zoomStep(dt){
 }
 function onTarget(px,py){
   const cx=px==null?W/2:px,cy=py==null?H/2:py;
-  for(const b of [...(M.vb||[]),...M.boxes]){if(!b.enemy||b.pid&&smoked(b.pid))continue;const pad=Math.max(6,b.w*.03);
+  for(const b of [...(M.vb||[]),...M.boxes]){if(!b.enemy||b.pid&&(smoked(b.pid)||!M.solo&&out(M.pl[b.pid])))continue;const pad=Math.max(6,b.w*.03);
     if(b.part){
       // siperden uzanan kafa/omuz: kutunun tamamı hedef, üst kısmı kafa
       if(cx>b.x-pad&&cx<b.x+b.w+pad&&cy>b.y-pad&&cy<b.y+b.h+pad){b.head=b.peek?cy<b.y+b.h*.45:cy<b.y+b.h*.2&&cx>b.x+b.w*.3&&cx<b.x+b.w*.7;return b}
@@ -442,8 +448,8 @@ function takeShot(d){
   if(!sh||sh.team==myTeam()||M.dead>0||M.inv>0||fast){if(M._rej)M._rej.push([!sh?"nosh":sh.team==myTeam()?"team":M.dead>0?"dead":M.inv>0?"inv":"fast",Math.round(now*1000),ts,L.ts,off==null?null:Math.round(off-(L.o||0))]);return}
   const hs=!!d.hs,dmg=clamp(Math.round(+d.dmg||1),1,wd.max);M.lastHitBy[key]={t:now,ts,o:off==null?null:cont?Math.min(L.o,off):off};
   M.hp=Math.max(0,M.hp-dmg);hpUi();M.flash=hs||dmg>2?.7:.45;if(bomb){blast(W/2,H*.6,.8);FX.boom(.8);if(M.hp>0)msg('BOMBA!',.9,'Patlamadan kaç!')}FX.hurt(M.hp,hs);buzz(hs?[150,40,200]:[80,30,120]);send({t:'hp',hp:M.hp},'*');
-  if(M.hp<=0){if(M.solo)M.deaths++;M.dead=RESPAWN;send({t:'dead',by:d.from,hs:bomb?2:hs?1:0},'*');
-    msg(bomb?'BOMBAYLA VURULDUN':hs?'KAFADAN VURULDUN':'VURULDUN',RESPAWN,sh.name+' vurdu · yeniden doğuyorsun…');FX.death();onDead(M.me,d.from,bomb?2:hs?1:0);
+  if(M.hp<=0){if(M.solo)M.deaths++;else{M.myD=(M.myD|0)+1;M.out=M.myD>=LIVES;scoreUi()}M.dead=M.solo?RESPAWN:M.out?1e9:RESPAWN_G;M.dcn=0;M.deadAt=performance.now();M.dTit=bomb?'BOMBAYLA VURULDUN':hs?'KAFADAN VURULDUN':'VURULDUN';M.dBy=sh.name;send({t:'dead',by:d.from,hs:bomb?2:hs?1:0},'*');
+    if(M.out)msg('ELENDİN',99,sh.name+' vurdu · ölüm hakkın bitti, takımını izle');else msg(M.dTit,M.solo?RESPAWN:1.2,sh.name+' vurdu · yeniden doğuyorsun…');FX.death();onDead(M.me,d.from,bomb?2:hs?1:0);
     VO.say(M.opK>=M.target-2?'Dikkat! Rakip takım bitirmek üzere':'Vuruldun');MUS.level()}
 }
 
@@ -457,7 +463,10 @@ function loop(now){
   if(M.phase=='count'){M.cd=(M.cdEnd-now)/1000;const n=Math.ceil(M.cd);if(n!=M.cdn&&n>0){M.cdn=n;msg(String(n),.9,n==3?(M.solo?'Telefonu çevirerek hologramları bul':tn(myTeam())+' TAKIMDASIN'):'');FX.tick();VO.say(['','Bir','İki','Üç'][n]||'')}if(M.cd<=0){M.phase='play';M.cdn=0;msg('SAVAŞ!',1);FX.go();VO.say('Savaş!');MUS.start()}}
   if(M.phase=='play'){
     M.fireT=Math.max(0,M.fireT-dt);if(M.rl>0){M.rl-=dt;if(M.rl<=0){M.rl=0;M.ammo=WPN[M.w].mag;M.am[M.w]=M.ammo;amUi()}}M.swT=Math.max(0,M.swT-dt);if(!M.holding||M.fireT<=0)M.bl=Math.max(0,M.bl-dt*(M.holding?.02:.12));if(M.holding)fire();
-    if(M.dead>0){M.dead-=dt;if(M.dead<=0){M.hp=MAXHP;hpUi();M.nd=NADES;M.sm=SMOKES;ndUi();M.inv=INV;send({t:'hp',hp:M.hp},'*');const p=me();if(p)p.hp=MAXHP;msg('',0);FX.respawn()}}
+    // yeniden doğma gerçek saate göre sayılır (telefon yavaşlasa da 10 sn 10 sn kalır)
+    if(M.dead>0&&!M.solo&&!M.out&&M.deadAt)M.dead=Math.min(M.dead,RESPAWN_G-(now-M.deadAt)/1000+dt);
+    if(M.dead>0&&!M.solo&&!M.out){const n=Math.ceil(M.dead-dt);if(n>0&&n!=M.dcn){M.dcn=n;msg(M.dTit||'VURULDUN',1.2,(M.dBy?M.dBy+' vurdu · ':'')+'Yeniden doğuyorsun: '+n+' sn · Kalan hak: '+Math.max(0,LIVES-(M.myD|0)));if(n<=3)FX.tick()}}
+    if(M.dead>0&&!M.out){M.dead-=dt;if(M.dead<=0){M.hp=MAXHP;hpUi();M.nd=NADES;M.sm=SMOKES;ndUi();M.inv=INV;send({t:'hp',hp:M.hp},'*');const p=me();if(p)p.hp=MAXHP;msg('',0);FX.respawn()}}
     if(M.hp<=4&&M.hp>0&&M.dead<=0){M.hbT=(M.hbT||0)-dt;if(M.hbT<=0){M.hbT=M.hp<=2?.55:.8;FX.heart()}}
     M.inv=Math.max(0,M.inv-dt);
     if(!M.host&&M.conn&&now-M.lastMsg>6000){try{M.conn.close()}catch(e){}lost()}
@@ -561,7 +570,7 @@ function draw(dt){
     if(play&&p){
       // oyuncunun adı ve canı gerçek kişinin tepesinde
       const ty=Math.max(70,b.y-14),pw=Math.min(120,b.w*.8),px=b.x+b.w/2-pw/2;
-      X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle=b0.friend?'#3bff8f':'#fff';X.fillText((b0.friend?'DOST · ':'')+p.name.toUpperCase()+(b0.peek?' · SİPERDE':''),b.x+b.w/2,ty-10);
+      X.font='700 14px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle=b0.friend?'#3bff8f':'#fff';X.fillText((b0.friend?'DOST · ':'')+p.name.toUpperCase()+(!M.solo&&out(p)?' · ELENDİ':b0.peek?' · SİPERDE':''),b.x+b.w/2,ty-10);
       if(!b0.friend){X.fillStyle='#ffffff33';X.fillRect(px,ty-4,pw,6);X.fillStyle=p.hp>4?'#3bff8f':'#ff3b5c';X.fillRect(px,ty-4,pw*p.hp/MAXHP,6)}
     }
   }
